@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en" data-beasties-container>
+<head>
+  <meta charset="utf-8">
+  <title>Kindex</title>
+  <base href="https://viktorhajer.github.io/kindex/">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <script>
+    (function(location) {
+      if (location.search[1] !== '/') {
+        return;
+      }
+
+      const decodedPath = location.search
+        .slice(1)
+        .split('&')
+        .map((segment) => segment.replace(/~and~/g, '&'))
+        .join('?');
+
+      window.history.replaceState(null, '', location.pathname.slice(0, -1) + decodedPath + location.hash);
+    })(window.location);
+  </script>
+<style>:root{--kx-bg:#0a0f18;--kx-bg-grid:#131a26;--kx-surface:#141b28;--kx-surface-2:#1b2433;--kx-border:#2a3447;--kx-border-light:#e8b44a;--kx-accent:#e8b44a;--kx-primary:#3a68b0;--kx-primary-hover:#4a7ac8;--kx-text:#e6e9ef;--kx-text-muted:#8a94a6;--kx-danger:#d65a5a;--kx-male:#5b8def;--kx-female:#e07aa8;--kx-backdrop:rgba(0, 0, 0, .65);--kx-mark-bg:rgba(58, 130, 240, .3);--kx-mark-border:#4a8cf0;--kx-person-marked:#1d3861;--kx-placeholder-bg:rgba(200, 205, 215, .15);--kx-avatar-bg:#78b9e4;--kx-avatar-shirt:#4682b4;--kx-avatar-skin:#f9c8a3;--kx-avatar-shadow:#c1696b;--kx-avatar-hair:#0b4b72;--kx-font:"Segoe UI", system-ui, -apple-system, Roboto, sans-serif}*,*:before,*:after{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden}body{background:var(--kx-bg);color:var(--kx-text);font-family:var(--kx-font)}@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}</style><link rel="stylesheet" href="styles-2HLFOHPI.css" media="print" data-beasties-media="all"><noscript><link rel="stylesheet" href="styles-2HLFOHPI.css"></noscript></head>
+<body>
+  <app-root></app-root>
+<script src="main-T3JKRT6W.js" type="module"></script><script>document.querySelectorAll('link[data-beasties-media]').forEach(function(l){l.media=l.getAttribute('data-beasties-media');l.removeAttribute('data-beasties-media')})</script></body>
+</html>

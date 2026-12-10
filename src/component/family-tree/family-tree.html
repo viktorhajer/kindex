@@ -1,0 +1,69 @@
+<div class="canvas">
+  <svg #svg class="svg">
+    <defs>
+      <clipPath id="kx-card-text">
+        <rect x="44" y="0" [attr.width]="cardWidth - 74" [attr.height]="cardHeight" />
+      </clipPath>
+    </defs>
+    <g [attr.transform]="transformAttr()">
+      @for (link of layout().links; track link.key) {
+        <path class="link" [attr.d]="link.path" animate.enter="kx-fade-in" />
+      }
+      @for (node of layout().nodes; track node.data.person?.id ?? node.data.placeholder?.childId + (node.data.placeholder?.gender ?? '')) {
+        <g [attr.transform]="'translate(' + node.y + ',' + (node.x - cardHeight / 2) + ')'" animate.enter="kx-fade-in" animate.leave="kx-fade-out">
+          @if (node.data.person; as person) {
+            <g class="card" [class.selected]="service.selectedId() === person.id" (click)="service.select(service.selectedId() === person.id ? null : person.id)">
+              <title>{{ fullName(person) }}</title>
+              <rect class="box" [attr.width]="cardWidth" [attr.height]="cardHeight" rx="8" />
+              <svg app-avatar [gender]="person.gender" x="10" y="14" width="36" height="36"></svg>
+              <g clip-path="url(#kx-card-text)">
+                <text class="name" x="48" y="27">{{ shortName(person) }}</text>
+                <text class="years" x="48" y="46">{{ lifeSpan(person) }}</text>
+              </g>
+              <g
+                class="action"
+                [attr.transform]="'translate(' + (cardWidth - 22) + ',' + cardHeight / 2 + ')'"
+                (click)="
+                  service.hasParents(person) ? toggle($event, person.id) : add($event, person.id, 'male')
+                "
+              >
+                <rect x="-14" y="-18" width="28" height="36" fill="transparent" />
+                @if (service.hasParents(person)) {
+                  <text
+                    class="glyph"
+                    text-anchor="middle"
+                    y="6"
+                    [attr.transform]="service.expandedIds().has(person.id) ? 'rotate(180)' : null"
+                  >
+                    ›
+                  </text>
+                } @else {
+                  <text class="glyph" text-anchor="middle" y="7">+</text>
+                }
+              </g>
+            </g>
+          } @else if (node.data.placeholder; as ph) {
+            <g class="placeholder" (click)="add($event, ph.childId, ph.gender)">
+              <rect class="box" [attr.width]="cardWidth" [attr.height]="cardHeight" rx="8" />
+              <text x="110" [attr.y]="cardHeight / 2 + 5" text-anchor="middle">+ Szülő hozzáadása</text>
+            </g>
+          }
+        </g>
+      }
+    </g>
+  </svg>
+
+  <div class="zoom">
+    <span>−</span>
+    <input
+      type="range"
+      step="0.05"
+      [min]="minZoom"
+      [max]="maxZoom"
+      [value]="transform().k"
+      (input)="setZoom($any($event.target).value)"
+    />
+    <span>+</span>
+    <span class="percent">{{ (transform().k * 100).toFixed(0) }}%</span>
+  </div>
+</div>

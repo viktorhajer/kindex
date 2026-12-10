@@ -1,0 +1,277 @@
+.image-dialog {
+  display: flex;
+  width: min(1200px, 95vw);
+  height: min(780px, 90vh);
+  padding: 0;
+  overflow: hidden;
+}
+
+.viewer {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--kx-bg);
+  touch-action: none;
+  user-select: none;
+
+  &.hand {
+    cursor: grab;
+
+    &:active {
+      cursor: grabbing;
+    }
+  }
+
+  &.mark {
+    cursor: crosshair;
+  }
+}
+
+.world {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+
+  img {
+    display: block;
+    max-width: none;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.5s ease-out;
+
+    &.loaded {
+      opacity: 1;
+    }
+  }
+}
+
+.spinner {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+  border: 3px solid var(--kx-border);
+  border-top-color: var(--kx-accent);
+  border-radius: 50%;
+  animation: kx-spin 0.8s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes kx-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.mark-box {
+  position: absolute;
+  background: var(--kx-mark-bg);
+  border: calc(1.5px / var(--k, 1)) solid var(--kx-mark-border);
+  transition: opacity 0.25s;
+
+  &.dimmed {
+    opacity: 0.2;
+
+    &:hover {
+      opacity: 1;
+    }
+  }
+
+  &:hover .mark-tools,
+  .mark-tools:focus-within {
+    opacity: 1;
+    visibility: visible;
+  }
+}
+
+.mark-tools {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.15s,
+    visibility 0.15s;
+  transform: scale(calc(1 / var(--k, 1)));
+  transform-origin: top right;
+
+  select {
+    width: 150px;
+    padding: 3px 4px;
+    font-size: 12px;
+  }
+
+  button {
+    display: flex;
+    padding: 3px;
+    background: var(--kx-surface);
+    border: 1px solid var(--kx-border);
+    border-radius: 4px;
+    color: var(--kx-text);
+    cursor: pointer;
+
+    &:hover {
+      color: var(--kx-danger);
+    }
+  }
+}
+
+.empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--kx-text-muted);
+  text-align: center;
+  padding: 24px;
+
+  p {
+    margin: 0;
+  }
+
+  label {
+    margin-top: 10px;
+  }
+}
+
+.tools {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  gap: 6px;
+
+  button {
+    display: flex;
+    padding: 8px;
+    background: var(--kx-surface);
+    border: 1px solid var(--kx-border);
+    border-radius: 6px;
+    color: var(--kx-text-muted);
+    cursor: pointer;
+
+    &.active {
+      color: var(--kx-accent);
+      border-color: var(--kx-accent);
+    }
+  }
+}
+
+.meta {
+  flex: none;
+  width: 340px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  overflow-y: auto;
+  background: var(--kx-surface);
+  border-left: 1px solid var(--kx-border);
+
+  h2 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 500;
+  }
+}
+
+label,
+.persons {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--kx-text-muted);
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  background: var(--kx-bg);
+  border: 1px solid var(--kx-border);
+  border-radius: 6px;
+  padding: 9px 10px;
+  color: var(--kx-text);
+  font: inherit;
+
+  &:focus {
+    outline: none;
+    border-color: var(--kx-primary-hover);
+  }
+}
+
+textarea {
+  resize: vertical;
+}
+
+.error {
+  color: var(--kx-danger);
+}
+
+.persons ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 8px;
+    margin-top: 4px;
+    background: var(--kx-surface-2);
+    border: 1px solid var(--kx-border);
+    border-radius: 6px;
+    color: var(--kx-text);
+    cursor: pointer;
+    transition:
+      border-color 0.15s,
+      background-color 0.15s;
+
+    &.has-mark {
+      background: var(--kx-person-marked);
+    }
+
+    &.focused {
+      border-color: var(--kx-accent);
+    }
+  }
+
+  button {
+    display: flex;
+    background: none;
+    border: 0;
+    color: var(--kx-text-muted);
+    cursor: pointer;
+
+    &:hover {
+      color: var(--kx-danger);
+    }
+  }
+}
+
+.footer {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+
+  .spacer {
+    flex: 1;
+  }
+
+  .kx-btn {
+    padding: 9px 14px;
+  }
+}

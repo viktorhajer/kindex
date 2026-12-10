@@ -1,0 +1,20 @@
+Amikor egy személy ki van jelölve, akkor a sidebar-on jelenjen meg egy image icon az edit mellett. Erre rákattintva a user fel tud tölteni egy jpg vagy png képet.
+
+Ez a kép megjelenik egy dialog-on, ahol lehet zoom-olni és mozgatni. Legyen a jobb felső sarokban két fix gomb. Egy kéz, amire kattintva lehet a képet nagyítani és mozgatni. És egy ikon, amire kattintva megjelölés lehet készíteni a képen - áttetsző kék négyzetekkel. A kijelöléshez a bal egérgombot kell nyomva tartani és mozgatni. A kijelöléshez tartozó adatok (x, y, width, height) a kép méretéhez viszonyítva kerülnek mentésre. Legyen egy kis törlés ikon is, amivel a kijelölés törölhető.
+
+A kép dialog jobb oldalán legyen egy meta információs rész, ahol meg lehet adni a képfájl nevét (alapból kitöltődik a feltöltött fájl nevével), típusát és egy megjegyzést. A típus lehetnek a következők
+- Születési anyakönyvi bejegyzés
+- Keresztelési anyakönyvi bejegyzés
+- Házassági anyakönyvi bejegyzés
+- Halotti anyakönyvi bejegyzés
+- Fénykép
+- Egyéb egyházi bejegyzés
+- Egyéb dokumentum
+
+Emelett a képet lehet más személyekhez is csatolni - egy listából név (születés-elhalálozás) alapján lehet kiválasztani a személyeket. A kiválasztott személyek nevei jelenjenek meg a listában, és legyen egy kis törlés ikon is, amivel a személyt el lehet távolítani a listából.
+
+A dialog-on legyen egy "Mentés" gomb, amire kattintva a kép adatai mentésre kerülnek a fájl nélkül a rendszerben. A kép adatai a rendszerben a személyekhez tartozóan kerülnek tárolásra. Egy személyhez több kép is tartozhat, ugyanaz a kép több személyhez is tartozhat.
+
+Legyen egy Bezárás gomb is, amire kattintva a dialog bezáródik, de a kép adatai nem kerülnek mentésre.
+
+A képek listája a sidebar-on jelenjen meg, ahol a képek neve látszik, és a képre kattintva a kép adatai megjelennek (fájlnév, típus, megjegyzés), ezeket lehet szerkeszteni, illetve a képet lehet törölni. A kép törlésére jöjjön fel egy megerősítést kérő dialog, ami jelzi, hogy az adott kép törlésével az összes személyhez tartozó kapcsolat is törlődik. Ha a Törlés-re kattint, akkor történjen meg a törlés a szöveg alapján.

@@ -1,0 +1,135 @@
+:host {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.canvas {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  background-color: var(--kx-bg);
+  background-image: radial-gradient(var(--kx-bg-grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  user-select: none;
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+.link {
+  fill: none;
+  stroke: var(--kx-border);
+  stroke-width: 1.5;
+}
+
+.card {
+  cursor: pointer;
+
+  .box {
+    fill: var(--kx-surface);
+    stroke: var(--kx-border);
+    stroke-width: 1.5;
+    transition:
+      fill 0.2s,
+      stroke 0.2s;
+  }
+
+  &:hover .box {
+    stroke: var(--kx-text-muted);
+  }
+
+  &.selected .box {
+    fill: var(--kx-surface-2);
+    stroke: var(--kx-border-light);
+    stroke-width: 2;
+  }
+
+  .name {
+    fill: var(--kx-text);
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .years {
+    fill: var(--kx-text-muted);
+    font-size: 12px;
+  }
+
+  .action {
+    cursor: pointer;
+
+    .glyph {
+      fill: var(--kx-text-muted);
+      font-size: 26px;
+    }
+
+    &:hover .glyph {
+      fill: var(--kx-accent);
+    }
+  }
+}
+
+.placeholder {
+  cursor: pointer;
+
+  .box {
+    fill: var(--kx-placeholder-bg);
+    stroke: var(--kx-border);
+    stroke-width: 1.5;
+    stroke-dasharray: 6 4;
+  }
+
+  text {
+    fill: var(--kx-text-muted);
+    font-size: 13px;
+  }
+
+  &:hover {
+    .box {
+      stroke: var(--kx-accent);
+    }
+
+    text {
+      fill: var(--kx-accent);
+    }
+  }
+}
+
+.zoom {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  background: var(--kx-surface);
+  border: 1px solid var(--kx-border);
+  border-radius: 8px;
+  color: var(--kx-text-muted);
+
+  input {
+    width: 180px;
+    accent-color: var(--kx-primary-hover);
+  }
+
+  .percent {
+    min-width: 40px;
+    text-align: right;
+    color: var(--kx-text);
+    font-size: 13px;
+  }
+}

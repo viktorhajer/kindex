@@ -1,0 +1,12 @@
+<div class="kx-backdrop">
+  <div class="kx-dialog" role="alertdialog">
+    <h2>{{ title() }}</h2>
+    <p>{{ message() }}</p>
+    <div class="footer">
+      @if (showCancel()) {
+        <button class="kx-btn" type="button" (click)="cancelled.emit()">Mégse</button>
+      }
+      <button class="kx-btn" [class.danger]="showCancel()" [class.primary]="!showCancel()" type="button" (click)="confirmed.emit()">{{ confirmLabel() }}</button>
+    </div>
+  </div>
+</div>

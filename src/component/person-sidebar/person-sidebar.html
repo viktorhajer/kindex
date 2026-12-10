@@ -1,0 +1,53 @@
+<aside class="sidebar">
+  <button class="icon close" type="button" title="Bezárás" (click)="closed.emit()">✕</button>
+  <div class="head">
+    <svg app-avatar class="pictogram" [gender]="person().gender" width="56" height="56"></svg>
+    <div>
+      <div class="name">{{ fullName(person()) }}</div>
+      <div class="years">{{ lifeSpan(person()) }}</div>
+    </div>
+  </div>
+  <div class="tools">
+    <button class="icon" type="button" title="Szerkesztés" (click)="edit.emit()">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 20h9" />
+        <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+      </svg>
+    </button>
+    <label class="icon" title="Forrás feltöltése">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="4" width="18" height="16" rx="2" />
+        <circle cx="9" cy="10" r="2" />
+        <path d="M21 16l-5-5-9 9" />
+      </svg>
+      <input type="file" accept="image/jpeg,image/png" hidden (change)="onFileChosen($event)" />
+    </label>
+    <button class="icon" type="button" title="Törlés" (click)="remove.emit()">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 6h18" />
+        <path d="M8 6V4h8v2" />
+        <path d="M6 6l1 14h10l1-14" />
+        <path d="M10 11v6M14 11v6" />
+      </svg>
+    </button>
+  </div>
+
+  <div class="images">
+    <h3>Források</h3>
+    @for (img of images(); track img.id) {
+      <div class="image-item" animate.enter="kx-fade-in">
+        <button type="button" class="open" (click)="imageOpened.emit(img)">
+          <span class="file">{{ img.fileName }}</span>
+          <span class="type">{{ imageTypeLabel(img.type) }}</span>
+        </button>
+        <button type="button" class="icon small" title="Forrás törlése" (click)="imageRemoved.emit(img)">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6" />
+          </svg>
+        </button>
+      </div>
+    } @empty {
+      <p class="none">Nincs csatolt forrás.</p>
+    }
+  </div>
+</aside>

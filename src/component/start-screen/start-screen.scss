@@ -1,0 +1,25 @@
+.screen {
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.container {
+  background: var(--kx-surface);
+  border: 1px solid var(--kx-border);
+  border-radius: 12px;
+  padding: 40px 56px;
+  text-align: center;
+}
+
+.title {
+  font-size: 48px;
+  margin-bottom: 28px;
+}
+
+.actions {
+  display: flex;
+  gap: 14px;
+  justify-content: center;
+}

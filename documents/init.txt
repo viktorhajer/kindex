@@ -1,0 +1,16 @@
+A program a családfakutatásban fellelt források rendszerezésében segít. Fel lehet építeni egy családfa hálót, de csak felmenőkkel (testvérek nincsenek ábrázolva). Első verzióban az alábbi működést kell megvalósítani:
+
+Ha nincs adat a rendszerben, akkor középen egy container-ben az alkalmazás címe (KINdex) jelenik meg, alatta két gomb: Létrehozás (itt lehet felvenni az első embert a rendszerbe), Import (az alkalmazás adatait be lehet importálni csv fájlból).
+
+Az Import gombra kattintva ne történjen semmi.
+
+A Létrehozás gombra kattintva a Személy létrehozása dialog jelenik meg. (a backdrop legyen sötétebb és kissé elmosva), ami a következő adatokat kéri be: Vezetéknév (kötelező), Keresztnév (kötelező), Születési év (opcionális), Halálozási év (opcionális), Nem (Férfi/Nő).
+
+Az első személy létrehozása után a FamilySearch vagy MyHeritage oldalakhoz hasonlóan egy tér jelenik meg, ahol a családfát lehet mozgatni, kicsinyíteni-nagyítani (ehhez legyen alul egy slider, de működjön az egérgörgetés is). Horizontálisan jelenik meg a családfa, balra indul és a felmenőket lehet megnézni jobbra haladva. Egy diagram elemen látszik a személy neve, alatta a születési év - halálozási év. A bal oldalon egy piktorgram mutassa, hogy férfi vagy nő. Legyen egy >  (nyíl) a kártya jobb oldalán, amivel ki lehet nyitni vagy be lehet csukni a diagramtól balra eső részt - tehát meg lehet jeleníteni a közvetlen szülőket. Alapból be van csukva. Ha nincs szülője, akkor nem nyíl, hanem + (plusz) gomb jelenik meg, amire kattintva feljön a személy létrehozása ablak, de a címe ezúttal az legyen, hogy Szülő hozzáadása. A létrehozott elem megjelenik a felületen.
+
+Egy családtagra kattintva a diagramon, az elem világosabb kerettel kijelölődik és a bal oldalon kinyílik egy sidebar, ahol Megjelenik legfelül a piktogram, mellette a név, az alatt a születéis-halálozási év. Ezek alatt legyen egy kis ceruza a szerkesztéshez, és egy kuka ikon a törléshez. A törlés-re jöjjön fel egy megerősítést kérő dialog, ami jelzi, hogy az adott elem törlésével az összes felmenője törölve lesz, minden bejegyzéssel együtt. Ha a Törlés-re kattint, akkor történjen meg a törlés a szöveg alapján. A side-bar jobb felső sarkában található X-szel be lehet csukni a sidebar-t.
+
+
+Az src/models mappába hozd létre a megfelelő modelleket. Az src/services mappába az injectable service-eket. Az app.component-et leszámítva minden egyéb új komponens kerüljön az src/component mappába. A digagram megjelenítéséhez használt 3rd party library-t. A színeket a styles.scss-be emeld ki.
+
+Egy színséma terv: documents/kindex.png

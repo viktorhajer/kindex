@@ -1,0 +1,32 @@
+.layout {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+.topbar {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 460px) 1fr;
+  align-items: center;
+  padding: 10px 20px;
+  background: var(--kx-bg);
+  border-bottom: 1px solid var(--kx-border);
+
+  app-logo {
+    justify-self: start;
+  }
+
+  .actions {
+    justify-self: end;
+    display: flex;
+    gap: 8px;
+  }
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+

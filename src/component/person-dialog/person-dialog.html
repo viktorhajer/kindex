@@ -1,0 +1,63 @@
+<div class="kx-backdrop">
+  <form class="kx-dialog" role="dialog" (ngSubmit)="submit()" novalidate>
+    <h2>{{ title() }}</h2>
+
+    <div class="row">
+      <label>
+        <span>Vezetéknév *</span>
+        <input name="lastName" [ngModel]="lastName()" (ngModelChange)="lastName.set($event)" autofocus />
+        @if (submitted() && !lastName().trim()) {
+          <small class="error">Kötelező mező</small>
+        }
+      </label>
+      <label>
+        <span>Keresztnév *</span>
+        <input name="firstName" [ngModel]="firstName()" (ngModelChange)="firstName.set($event)" />
+        @if (submitted() && !firstName().trim()) {
+          <small class="error">Kötelező mező</small>
+        }
+      </label>
+    </div>
+
+    <div class="row">
+      <label>
+        <span>Születési év</span>
+        <input name="birthYear" inputmode="numeric" [ngModel]="birthYear()" (ngModelChange)="birthYear.set($event)" />
+      </label>
+      <label>
+        <span>Halálozási év</span>
+        <input name="deathYear" inputmode="numeric" [ngModel]="deathYear()" (ngModelChange)="deathYear.set($event)" />
+      </label>
+    </div>
+    @if (submitted() && yearError()) {
+      <small class="error">{{ yearError() }}</small>
+    }
+
+    <div class="field">
+      <span>Nem</span>
+      <div class="segmented">
+        <button
+          type="button"
+          [class.active]="gender() === 'male'"
+          [disabled]="!allowedGenders().includes('male')"
+          (click)="gender.set('male')"
+        >
+          Férfi
+        </button>
+        <button
+          type="button"
+          [class.active]="gender() === 'female'"
+          [disabled]="!allowedGenders().includes('female')"
+          (click)="gender.set('female')"
+        >
+          Nő
+        </button>
+      </div>
+    </div>
+
+    <div class="footer">
+      <button class="kx-btn" type="button" (click)="cancelled.emit()">Mégse</button>
+      <button class="kx-btn primary" type="submit">Mentés</button>
+    </div>
+  </form>
+</div>

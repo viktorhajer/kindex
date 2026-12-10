@@ -1,0 +1,12 @@
+<div class="screen">
+  <div class="container">
+    <app-logo class="title" />
+    <div class="actions">
+      <button class="kx-btn primary" type="button" (click)="create.emit()">Létrehozás</button>
+      <label class="kx-btn">
+        Import
+        <input type="file" accept="application/json,.json" hidden (change)="onFileChosen($event)" />
+      </label>
+    </div>
+  </div>
+</div>

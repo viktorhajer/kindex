@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Kindex</title>
+  <base href="/">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <script>
+    (function(location) {
+      if (location.search[1] !== '/') {
+        return;
+      }
+
+      const decodedPath = location.search
+        .slice(1)
+        .split('&')
+        .map((segment) => segment.replace(/~and~/g, '&'))
+        .join('?');
+
+      window.history.replaceState(null, '', location.pathname.slice(0, -1) + decodedPath + location.hash);
+    })(window.location);
+  </script>
+</head>
+<body>
+  <app-root></app-root>
+</body>
+</html>

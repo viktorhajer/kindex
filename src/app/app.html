@@ -1,0 +1,106 @@
+@if (!service.hasData()) {
+  <app-start-screen animate.enter="kx-fade-in" animate.leave="kx-fade-out" (create)="dialog.set({ kind: 'create' })" (importFile)="importData($event)" />
+} @else {
+  <div class="layout">
+    <header class="topbar">
+      <app-logo />
+      <app-search-bar />
+      <div class="actions">
+        <button class="kx-icon-btn" type="button" title="Exportálás" (click)="dataService.exportToFile()">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v12M7 10l5 5 5-5M4 19h16" />
+          </svg>
+        </button>
+        <button class="kx-icon-btn" type="button" title="Összes adat törlése" (click)="dialog.set({ kind: 'clear' })">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6" />
+          </svg>
+        </button>
+      </div>
+    </header>
+    <div class="body">
+    @if (service.selected(); as person) {
+      <app-person-sidebar animate.enter="kx-sidebar-in" animate.leave="kx-sidebar-out"
+        [person]="person"
+        (closed)="service.select(null)"
+        (edit)="dialog.set({ kind: 'edit', person })"
+        (remove)="dialog.set({ kind: 'delete', person })"
+        (imageUploaded)="openImageUpload(person.id, $event)"
+        (imageOpened)="dialog.set({ kind: 'image', personId: person.id, image: $event, url: null, fileName: '' })"
+        (imageRemoved)="dialog.set({ kind: 'image-delete', image: $event })"
+      />
+    }
+    <app-family-tree animate.enter="kx-fade-in" (addParent)="openAddParent($event.childId)" />
+    </div>
+  </div>
+}
+
+@if (createDialog()) {
+  <app-person-dialog animate.enter="kx-fade-in" animate.leave="kx-fade-out" title="Személy létrehozása" (saved)="save($event)" (cancelled)="dialog.set(null)" />
+}
+@if (parentDialog(); as d) {
+  <app-person-dialog animate.enter="kx-fade-in" animate.leave="kx-fade-out"
+    title="Szülő hozzáadása"
+    [allowedGenders]="d.allowed"
+    (saved)="save($event)"
+    (cancelled)="dialog.set(null)"
+  />
+}
+@if (editDialog(); as d) {
+  <app-person-dialog animate.enter="kx-fade-in" animate.leave="kx-fade-out"
+    title="Személy szerkesztése"
+    [person]="d.person"
+    (saved)="save($event)"
+    (cancelled)="dialog.set(null)"
+  />
+}
+@if (imageDialog(); as d) {
+  <app-image-dialog animate.enter="kx-fade-in" animate.leave="kx-fade-out"
+    [personId]="d.personId"
+    [image]="d.image"
+    [imageUrl]="d.url"
+    [initialFileName]="d.fileName"
+    (saved)="saveImage($event)"
+    (cancelled)="closeDialog()"
+    (deleted)="dialog.set({ kind: 'image-delete', image: d.image! })"
+  />
+}
+@if (imageDeleteDialog(); as d) {
+  <app-confirm-dialog animate.enter="kx-fade-in" animate.leave="kx-fade-out"
+    title="Forrás törlése"
+    message="A forrás törlésével az összes személyhez tartozó kapcsolata is törlődik. Biztosan törölni szeretnéd?"
+    (confirmed)="confirmImageDelete(d.image)"
+    (cancelled)="dialog.set(null)"
+  />
+}
+@if (clearDialog()) {
+  <app-confirm-dialog
+    animate.enter="kx-fade-in"
+    animate.leave="kx-fade-out"
+    title="Összes adat törlése"
+    message="Az összes személy és forrás törlődik a rendszerből. A művelet nem vonható vissza. Biztosan törölni szeretnéd?"
+    (confirmed)="clearAll()"
+    (cancelled)="dialog.set(null)"
+  />
+}
+@if (messageDialog(); as d) {
+  <app-confirm-dialog
+    animate.enter="kx-fade-in"
+    animate.leave="kx-fade-out"
+    title="Import hiba"
+    [message]="d.text"
+    confirmLabel="OK"
+    [showCancel]="false"
+    (confirmed)="dialog.set(null)"
+    (cancelled)="dialog.set(null)"
+  />
+}
+@if (deleteDialog(); as d) {
+  <app-confirm-dialog animate.enter="kx-fade-in" animate.leave="kx-fade-out"
+    title="Törlés megerősítése"
+    message="A(z) kijelölt elem törlésével az összes felmenője is törlődik, minden bejegyzéssel együtt. Biztosan törölni szeretnéd?"
+    (confirmed)="confirmDelete(d.person)"
+    (cancelled)="dialog.set(null)"
+  />
+}
+
