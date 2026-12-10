@@ -17,7 +17,7 @@
           [style.transform]="'translate(' + tx() + 'px,' + ty() + 'px) scale(' + scale() + ')'"
           [style.--k]="scale()"
         >
-          <img [src]="src" alt="" draggable="false" [class.loaded]="naturalSize()" (load)="onImageLoad($any($event.target))" />
+          <img [src]="src" alt="" draggable="false" [class.loaded]="naturalSize()" [style.filter]="imageFilter()" (load)="onImageLoad($any($event.target))" />
           @if (naturalSize(); as size) {
             @for (m of marks(); track m.id) {
               <div
@@ -84,6 +84,26 @@
           </svg>
         </button>
       </div>
+
+      <div class="adjust" (pointerdown)="$event.stopPropagation()">
+        <label>
+          <span>Fényesség</span>
+          <input type="range" min="0" max="200" step="1" [value]="brightness()" (input)="brightness.set(+$any($event.target).value)" (dblclick)="brightness.set(100)" />
+        </label>
+        <label>
+          <span>Kontraszt</span>
+          <input type="range" min="0" max="200" step="1" [value]="contrast()" (input)="contrast.set(+$any($event.target).value)" (dblclick)="contrast.set(100)" />
+        </label>
+        <label>
+          <span>Élesítés</span>
+          <input type="range" min="0" max="100" step="1" [value]="sharpen()" (input)="sharpen.set(+$any($event.target).value)" (dblclick)="sharpen.set(0)" />
+        </label>
+      </div>
+      <svg class="filter-defs" width="0" height="0" aria-hidden="true">
+        <filter id="kx-sharpen" color-interpolation-filters="sRGB">
+          <feConvolveMatrix order="3" preserveAlpha="true" [attr.kernelMatrix]="sharpenKernel()" />
+        </filter>
+      </svg>
     </div>
 
     <form class="meta" (ngSubmit)="save()" novalidate>

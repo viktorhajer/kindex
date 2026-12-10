@@ -47,6 +47,38 @@
   }
 }
 
+.adjust {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 12px;
+  background: color-mix(in srgb, var(--kx-surface) 85%, transparent);
+  border: 1px solid var(--kx-border);
+  border-radius: 8px;
+  font-size: 12px;
+  color: var(--kx-text-muted);
+
+  label {
+    display: grid;
+    grid-template-columns: 70px 140px;
+    align-items: center;
+    gap: 8px;
+  }
+
+  input {
+    accent-color: var(--kx-accent);
+    cursor: pointer;
+  }
+}
+
+.filter-defs {
+  position: absolute;
+  pointer-events: none;
+}
+
 .spinner {
   position: absolute;
   top: 50%;

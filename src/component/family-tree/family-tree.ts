@@ -82,7 +82,10 @@ export class FamilyTree {
         .scaleExtent([MIN_ZOOM, MAX_ZOOM])
         .on('zoom', (e) => this.transform.set(e.transform));
       const selection = select(svg).call(this.zoomBehavior).on('dblclick.zoom', null);
-      selection.call(this.zoomBehavior.transform, zoomIdentity.translate(60, svg.clientHeight / 2));
+      selection.call(
+        this.zoomBehavior.transform,
+        zoomIdentity.translate(svg.clientWidth / 2 - CARD_WIDTH / 2, svg.clientHeight / 2),
+      );
     });
 
     effect(() => {

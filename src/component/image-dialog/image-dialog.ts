@@ -44,6 +44,19 @@ export class ImageDialog {
   protected readonly tx = signal(0);
   protected readonly ty = signal(0);
   protected readonly scale = signal(1);
+  protected readonly brightness = signal(100);
+  protected readonly contrast = signal(100);
+  protected readonly sharpen = signal(0);
+
+  protected readonly sharpenKernel = computed(() => {
+    const a = this.sharpen() / 50;
+    return `0 ${-a} 0 ${-a} ${1 + 4 * a} ${-a} 0 ${-a} 0`;
+  });
+
+  protected readonly imageFilter = computed(() => {
+    const base = `brightness(${this.brightness()}%) contrast(${this.contrast()}%)`;
+    return this.sharpen() > 0 ? `${base} url(#kx-sharpen)` : base;
+  });
   protected readonly naturalSize = signal<{ w: number; h: number } | null>(null);
   protected readonly draft = signal<ImageMark | null>(null);
 

@@ -22,4 +22,11 @@
   display: flex;
   gap: 14px;
   justify-content: center;
+
+  .kx-btn {
+    flex: 1 1 0;
+    min-width: 140px;
+    text-align: center;
+    cursor: pointer;
+  }
 }
