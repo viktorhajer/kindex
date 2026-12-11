@@ -50,10 +50,19 @@
     stroke: var(--kx-text-muted);
   }
 
+  &.favorite .box {
+    fill: var(--kx-favorite-bg);
+    stroke: var(--kx-favorite);
+  }
+
   &.selected .box {
     fill: var(--kx-surface-2);
     stroke: var(--kx-border-light);
     stroke-width: 2;
+  }
+
+  &.favorite.selected .box {
+    fill: var(--kx-favorite-bg);
   }
 
   .name {
@@ -65,6 +74,11 @@
   .years {
     fill: var(--kx-text-muted);
     font-size: 12px;
+  }
+
+  .sources {
+    fill: var(--kx-text-muted);
+    font-size: 10px;
   }
 
   .action {

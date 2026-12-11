@@ -6,6 +6,8 @@
   --kx-border: #2a3447;
   --kx-border-light: #e8b44a;
   --kx-accent: #e8b44a;
+  --kx-favorite: #3fc9a0;
+  --kx-favorite-bg: #123a38;
   --kx-primary: #3a68b0;
   --kx-primary-hover: #4a7ac8;
   --kx-text: #e6e9ef;
@@ -30,6 +32,25 @@
 *::before,
 *::after {
   box-sizing: border-box;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--kx-border) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--kx-border);
+  border-radius: 4px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--kx-text-muted);
 }
 
 html,

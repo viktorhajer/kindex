@@ -12,13 +12,16 @@
       @for (node of layout().nodes; track node.data.person?.id ?? node.data.placeholder?.childId + (node.data.placeholder?.gender ?? '')) {
         <g [attr.transform]="'translate(' + node.y + ',' + (node.x - cardHeight / 2) + ')'" animate.enter="kx-fade-in" animate.leave="kx-fade-out">
           @if (node.data.person; as person) {
-            <g class="card" [class.selected]="service.selectedId() === person.id" (click)="service.select(service.selectedId() === person.id ? null : person.id)">
+            <g class="card" [class.selected]="service.selectedId() === person.id" [class.favorite]="person.favorite" (click)="service.select(service.selectedId() === person.id ? null : person.id)">
               <title>{{ fullName(person) }}</title>
-              <rect class="box" [attr.width]="cardWidth" [attr.height]="cardHeight" rx="8" />
+              <rect class="box" [attr.width]="cardWidth" [attr.height]="cardHeight + (imageService.countsByPerson().has(person.id) ? 8 : 0)" rx="8" />
               <svg app-avatar [gender]="person.gender" x="10" y="14" width="36" height="36"></svg>
               <g clip-path="url(#kx-card-text)">
                 <text class="name" x="48" y="27">{{ shortName(person) }}</text>
-                <text class="years" x="48" y="46">{{ lifeSpan(person) }}</text>
+                <text class="years" x="48" y="44">{{ lifeSpan(person) }} ({{ service.generations().get(person.id) }})</text>
+                @if (imageService.countsByPerson().get(person.id); as count) {
+                                  <text class="sources" x="48" y="60">{{ count }} forrás</text>
+                }
               </g>
               <g
                 class="action"

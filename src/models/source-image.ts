@@ -35,6 +35,8 @@ export interface SourceImage {
   id: string;
   fileName: string;
   type: ImageType;
+  url?: string;
+  location?: string;
   note: string;
   marks: ImageMark[];
   personIds: string[];

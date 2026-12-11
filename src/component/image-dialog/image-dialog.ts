@@ -33,6 +33,8 @@ export class ImageDialog {
 
   protected readonly fileName = signal('');
   protected readonly type = signal<ImageType>('other-document');
+  protected readonly urlField = signal('');
+  protected readonly location = signal('');
   protected readonly note = signal('');
   protected readonly marks = signal<ImageMark[]>([]);
   protected readonly personIds = signal<string[]>([]);
@@ -47,6 +49,7 @@ export class ImageDialog {
   protected readonly brightness = signal(100);
   protected readonly contrast = signal(100);
   protected readonly sharpen = signal(0);
+  protected readonly inverted = signal(false);
 
   protected readonly sharpenKernel = computed(() => {
     const a = this.sharpen() / 50;
@@ -55,7 +58,8 @@ export class ImageDialog {
 
   protected readonly imageFilter = computed(() => {
     const base = `brightness(${this.brightness()}%) contrast(${this.contrast()}%)`;
-    return this.sharpen() > 0 ? `${base} url(#kx-sharpen)` : base;
+    const inverted = this.inverted() ? `${base} invert(100%)` : base;
+    return this.sharpen() > 0 ? `${inverted} url(#kx-sharpen)` : inverted;
   });
   protected readonly naturalSize = signal<{ w: number; h: number } | null>(null);
   protected readonly draft = signal<ImageMark | null>(null);
@@ -83,7 +87,9 @@ export class ImageDialog {
     if (img) {
       this.fileName.set(img.fileName);
       this.type.set(img.type);
-      this.note.set(img.note);
+      this.urlField.set(img.url ?? '');
+      this.location.set(img.location ?? '');
+      this.note.set(img.note ?? '');
       this.marks.set(img.marks.map((m) => ({ ...m })));
       this.personIds.set([...img.personIds]);
     } else {
@@ -184,12 +190,21 @@ export class ImageDialog {
     if (this.focusedPersonId() === id) this.focusedPersonId.set(null);
   }
 
+  protected resetFilters(): void {
+    this.brightness.set(100);
+    this.contrast.set(100);
+    this.sharpen.set(0);
+    this.inverted.set(false);
+  }
+
   protected save(): void {
     this.submitted.set(true);
     if (!this.fileName().trim() || !this.personIds().length) return;
     this.saved.emit({
       fileName: this.fileName().trim(),
       type: this.type(),
+      url: this.urlField().trim(),
+      location: this.location().trim(),
       note: this.note().trim(),
       marks: this.marks(),
       personIds: this.personIds(),

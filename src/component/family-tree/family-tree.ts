@@ -5,6 +5,7 @@ import { select } from 'd3-selection';
 import 'd3-transition';
 import { ZoomBehavior, ZoomTransform, zoom, zoomIdentity } from 'd3-zoom';
 import { Gender, Person, TreeNode, fullName, lifeSpan } from '../../models/person';
+import { ImageService } from '../../services/image.service';
 import { PersonService } from '../../services/person.service';
 
 export const CARD_WIDTH = 220;
@@ -27,6 +28,7 @@ interface Link {
 })
 export class FamilyTree {
   protected readonly service = inject(PersonService);
+  protected readonly imageService = inject(ImageService);
   readonly addParent = output<{ childId: string; gender: Gender }>();
 
   protected readonly cardWidth = CARD_WIDTH;

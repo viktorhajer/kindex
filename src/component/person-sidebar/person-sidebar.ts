@@ -2,6 +2,7 @@ import { Component, computed, inject, input, output } from '@angular/core';
 import { Person, fullName, lifeSpan } from '../../models/person';
 import { SourceImage, imageTypeLabel } from '../../models/source-image';
 import { ImageService } from '../../services/image.service';
+import { PersonService } from '../../services/person.service';
 import { Avatar } from '../avatar/avatar';
 
 @Component({
@@ -12,15 +13,17 @@ import { Avatar } from '../avatar/avatar';
 })
 export class PersonSidebar {
   private readonly imageService = inject(ImageService);
+  private readonly personService = inject(PersonService);
 
   readonly person = input.required<Person>();
   readonly closed = output<void>();
   readonly edit = output<void>();
+  readonly favoriteToggled = output<void>();
   readonly remove = output<void>();
   readonly imageUploaded = output<File>();
   readonly imageOpened = output<SourceImage>();
-  readonly imageRemoved = output<SourceImage>();
 
+  protected readonly generation = computed(() => this.personService.generations().get(this.person().id));
   protected readonly images = computed(() => this.imageService.forPerson(this.person().id));
   protected readonly fullName = fullName;
   protected readonly lifeSpan = lifeSpan;

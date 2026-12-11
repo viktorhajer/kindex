@@ -9,9 +9,10 @@ export interface Person {
   gender: Gender;
   fatherId?: string;
   motherId?: string;
+  favorite?: boolean;
 }
 
-export type PersonData = Omit<Person, 'id' | 'fatherId' | 'motherId'>;
+export type PersonData = Omit<Person, 'id' | 'fatherId' | 'motherId' | 'favorite'>;
 
 export function fullName(p: Person): string {
   return `${p.lastName} ${p.firstName}`;

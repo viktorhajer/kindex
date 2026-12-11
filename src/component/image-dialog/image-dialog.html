@@ -57,6 +57,9 @@
       } @else {
         <div class="empty" (pointerdown)="$event.stopPropagation()">
           <p>A forrás fájl nem kerül mentésre.</p>
+          @if (fileName().trim()) {
+            <p>Kérjük, a következő fájlt válaszd ki: <strong>{{ fileName() }}</strong></p>
+          }
           @if (marks().length) {
             <p>{{ marks().length }} kijelölés tartozik a laphoz.</p>
           }
@@ -98,6 +101,20 @@
           <span>Élesítés</span>
           <input type="range" min="0" max="100" step="1" [value]="sharpen()" (input)="sharpen.set(+$any($event.target).value)" (dblclick)="sharpen.set(0)" />
         </label>
+        <div class="filter-actions">
+          <button type="button" title="Inverz" aria-label="Inverz" [attr.aria-pressed]="inverted()" [class.active]="inverted()" (click)="inverted.set(!inverted())">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor" stroke="none" />
+            </svg>
+          </button>
+          <button type="button" title="Szűrők visszaállítása" aria-label="Szűrők visszaállítása" (click)="resetFilters()">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+              <path d="M3 3v5h5" />
+            </svg>
+          </button>
+        </div>
       </div>
       <svg class="filter-defs" width="0" height="0" aria-hidden="true">
         <filter id="kx-sharpen" color-interpolation-filters="sRGB">
@@ -127,8 +144,18 @@
       </label>
 
       <label>
+        <span>URL</span>
+        <input name="url" type="url" [ngModel]="urlField()" (ngModelChange)="urlField.set($event)" />
+      </label>
+
+      <label>
+        <span>Hely</span>
+        <input name="location" [ngModel]="location()" (ngModelChange)="location.set($event)" />
+      </label>
+
+      <label>
         <span>Megjegyzés</span>
-        <textarea name="note" rows="4" [ngModel]="note()" (ngModelChange)="note.set($event)"></textarea>
+        <textarea name="note" rows="3" [ngModel]="note()" (ngModelChange)="note.set($event)"></textarea>
       </label>
 
       <div class="persons">

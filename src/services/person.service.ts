@@ -20,6 +20,25 @@ export class PersonService {
   readonly hasData = computed(() => this.rootId() !== null);
   readonly selected = computed(() => this.get(this.selectedId()));
 
+  readonly generations = computed(() => {
+    const map = new Map<string, number>();
+    const rootId = this.rootId();
+    if (!rootId) return map;
+    let level = [rootId];
+    for (let gen = 1; level.length; gen++) {
+      const next: string[] = [];
+      for (const id of level) {
+        if (map.has(id)) continue;
+        map.set(id, gen);
+        const p = this.get(id);
+        if (p?.fatherId) next.push(p.fatherId);
+        if (p?.motherId) next.push(p.motherId);
+      }
+      level = next;
+    }
+    return map;
+  });
+
   readonly treeData = computed<TreeNode | null>(() => {
     const root = this.get(this.rootId());
     return root ? this.buildNode(root, this.expandedIds()) : null;
@@ -79,6 +98,11 @@ export class PersonService {
 
   update(id: string, data: PersonData): void {
     this.persons.update((list) => list.map((p) => (p.id === id ? { ...p, ...data } : p)));
+    this.save();
+  }
+
+  toggleFavorite(id: string): void {
+    this.persons.update((list) => list.map((p) => (p.id === id ? { ...p, favorite: !p.favorite } : p)));
     this.save();
   }
 

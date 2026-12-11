@@ -5,10 +5,21 @@
     <div>
       <div class="name">{{ fullName(person()) }}</div>
       <div class="years">{{ lifeSpan(person()) }}</div>
+      <div class="generation">{{ generation() }}. generáció</div>
     </div>
   </div>
   <div class="tools">
-    <button class="icon" type="button" title="Szerkesztés" (click)="edit.emit()">
+    <button
+      class="icon star"
+      type="button"
+      [class.active]="person().favorite"
+      [title]="person().favorite ? 'Eltávolítás a kedvencek közül' : 'Hozzáadás a kedvencekhez'"
+      (click)="favoriteToggled.emit()"
+    >
+      <svg viewBox="0 0 24 24" width="18" height="18" [attr.fill]="person().favorite ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9Z" />
+      </svg>
+    </button>    <button class="icon" type="button" title="Szerkesztés" (click)="edit.emit()">
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M12 20h9" />
         <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
@@ -37,13 +48,44 @@
     @for (img of images(); track img.id) {
       <div class="image-item" animate.enter="kx-fade-in">
         <button type="button" class="open" (click)="imageOpened.emit(img)">
-          <span class="file">{{ img.fileName }}</span>
-          <span class="type">{{ imageTypeLabel(img.type) }}</span>
-        </button>
-        <button type="button" class="icon small" title="Forrás törlése" (click)="imageRemoved.emit(img)">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6" />
+          <svg class="type-icon" viewBox="0 0 24 24" width="28" height="28" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            @switch (img.type) {
+              @case ('birth-record') {
+                <circle cx="12" cy="6" r="3" fill="none" />
+                <path d="M6 11c3-2 9-2 12 0v3c0 4-3 7-6 7s-6-3-6-7Z" />
+              }
+              @case ('baptism-record') {
+                <path d="M10.5 2h3v4H18v3h-4.5v4h-3V9H6V6h4.5Z" stroke="none" />
+                <path d="M3 17c2-1.5 3-1.5 4.5 0s3 1.5 4.5 0 3-1.5 4.5 0 3 1.5 4.5 0M3 21c2-1.5 3-1.5 4.5 0s3 1.5 4.5 0 3-1.5 4.5 0 3 1.5 4.5 0" fill="none" />
+              }
+              @case ('marriage-record') {
+                <path d="M12 8 9.5 5.5a1.8 1.8 0 0 1 2.5-2.5 1.8 1.8 0 0 1 2.5 2.5Z" stroke="none" />
+                <circle cx="8.5" cy="16" r="4.5" fill="none" />
+                <circle cx="15.5" cy="16" r="4.5" fill="none" />
+              }
+              @case ('death-record') {
+                <path d="M10.5 2h3v4H18v3h-4.5v6h-3V9H6V6h4.5Z" stroke="none" />
+                <path d="M5 21v-2h14v2ZM8 19v-2h8v2Z" stroke="none" />
+              }
+              @case ('photo') {
+                <rect x="3" y="4" width="18" height="16" rx="2" fill="none" />
+                <circle cx="16" cy="9" r="1.6" stroke="none" />
+                <path d="M5 18l5-7 3 4 2-2 4 5Z" stroke="none" />
+              }
+              @case ('other-church-record') {
+                <path d="M11.3 1h1.4v2H14v1.3h-1.3V6H11.3V4.3H10V3h1.3Z" stroke="none" />
+                <path d="M12 7 18 11v10H6V11Zm0 7a1.6 1.6 0 0 0-1.6 1.6V21h3.2v-5.4A1.6 1.6 0 0 0 12 14Z" stroke="none" fill-rule="evenodd" />
+              }
+              @default {
+                <path d="M6 2h8l5 5v15H6Z" stroke="none" />
+                <path d="M9 12h7M9 15h7M9 18h7" stroke="var(--kx-surface-2)" fill="none" />
+              }
+            }
           </svg>
+          <span class="text">
+            <span class="file">{{ img.fileName }}</span>
+            <span class="type">{{ imageTypeLabel(img.type) }}</span>
+          </span>
         </button>
       </div>
     } @empty {

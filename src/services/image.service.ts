@@ -1,4 +1,4 @@
-import { Injectable, effect, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { SourceImage, SourceImageData } from '../models/source-image';
 import { PersonService } from './person.service';
 
@@ -8,6 +8,14 @@ const STORAGE_KEY = 'kindex.images';
 export class ImageService {
   private readonly personService = inject(PersonService);
   readonly images = signal<SourceImage[]>([]);
+
+  readonly countsByPerson = computed(() => {
+    const counts = new Map<string, number>();
+    for (const img of this.images()) {
+      for (const id of new Set(img.personIds)) counts.set(id, (counts.get(id) ?? 0) + 1);
+    }
+    return counts;
+  });
 
   constructor() {
     this.load();

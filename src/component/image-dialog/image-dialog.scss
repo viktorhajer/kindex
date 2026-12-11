@@ -72,6 +72,10 @@
     accent-color: var(--kx-accent);
     cursor: pointer;
   }
+
+  .filter-actions {
+    align-self: flex-end;
+  }
 }
 
 .filter-defs {
@@ -176,26 +180,32 @@
   }
 }
 
+.tools,
+.filter-actions {
+  display: flex;
+  gap: 6px;
+}
+
 .tools {
   position: absolute;
   top: 12px;
   right: 12px;
+}
+
+.tools button,
+.filter-actions button {
   display: flex;
-  gap: 6px;
+  padding: 8px;
+  background: var(--kx-surface);
+  border: 1px solid var(--kx-border);
+  border-radius: 6px;
+  color: var(--kx-text-muted);
+  cursor: pointer;
 
-  button {
-    display: flex;
-    padding: 8px;
-    background: var(--kx-surface);
-    border: 1px solid var(--kx-border);
-    border-radius: 6px;
-    color: var(--kx-text-muted);
-    cursor: pointer;
-
-    &.active {
-      color: var(--kx-accent);
-      border-color: var(--kx-accent);
-    }
+  &:hover,
+  &.active {
+    color: var(--kx-accent);
+    border-color: var(--kx-accent);
   }
 }
 

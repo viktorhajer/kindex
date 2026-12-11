@@ -24,10 +24,10 @@
         [person]="person"
         (closed)="service.select(null)"
         (edit)="dialog.set({ kind: 'edit', person })"
+        (favoriteToggled)="service.toggleFavorite(person.id)"
         (remove)="dialog.set({ kind: 'delete', person })"
         (imageUploaded)="openImageUpload(person.id, $event)"
         (imageOpened)="dialog.set({ kind: 'image', personId: person.id, image: $event, url: null, fileName: '' })"
-        (imageRemoved)="dialog.set({ kind: 'image-delete', image: $event })"
       />
     }
     <app-family-tree animate.enter="kx-fade-in" (addParent)="openAddParent($event.childId)" />
