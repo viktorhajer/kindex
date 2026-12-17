@@ -228,12 +228,55 @@
 }
 
 label,
+.date-field,
+.url-field,
 .persons {
   display: flex;
   flex-direction: column;
   gap: 6px;
   font-size: 13px;
   color: var(--kx-text-muted);
+}
+
+.date-input,
+.url-input {
+  position: relative;
+
+  input:not(.date-picker) {
+    padding-right: 42px;
+  }
+
+  .date-picker {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  button {
+    position: absolute;
+    inset: 0 0 0 auto;
+    display: flex;
+    align-items: center;
+    padding: 0 10px;
+    background: none;
+    border: 0;
+    color: var(--kx-text-muted);
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      color: var(--kx-accent);
+    }
+
+    &:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+  }
 }
 
 input,

@@ -32,6 +32,46 @@
   fill: none;
   stroke: var(--kx-border);
   stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+
+  &.has-sources {
+    stroke: var(--kx-text-muted);
+    stroke-dasharray: none;
+  }
+}
+
+.link-count {
+  cursor: pointer;
+
+  circle {
+    fill: var(--kx-bg);
+    stroke: var(--kx-text-muted);
+    stroke-width: 1.5;
+  }
+
+  text {
+    fill: var(--kx-text);
+    font-size: 10px;
+    font-weight: 600;
+  }
+
+  &.empty {
+    circle {
+      stroke: var(--kx-border);
+    }
+
+    .plus {
+      fill: none;
+      stroke: var(--kx-text-muted);
+      stroke-width: 2;
+      stroke-linecap: round;
+    }
+  }
+
+  &:hover circle,
+  &:focus-visible circle {
+    stroke: var(--kx-accent);
+  }
 }
 
 .card {
@@ -145,5 +185,24 @@
     text-align: right;
     color: var(--kx-text);
     font-size: 13px;
+  }
+
+  .fit {
+    display: flex;
+    padding: 4px;
+    background: none;
+    border: 0;
+    color: var(--kx-text-muted);
+    cursor: pointer;
+
+    &:hover:not(:disabled),
+    &:focus-visible {
+      color: var(--kx-accent);
+    }
+
+    &:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
   }
 }

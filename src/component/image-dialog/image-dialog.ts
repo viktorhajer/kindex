@@ -1,4 +1,4 @@
-import { Component, ElementRef, computed, inject, input, output, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Person, fullName, lifeSpan } from '../../models/person';
 import { IMAGE_TYPES, ImageMark, ImageType, SourceImage, SourceImageData } from '../../models/source-image';
@@ -9,6 +9,7 @@ type Tool = 'hand' | 'mark';
 const MIN_SCALE = 0.05;
 const MAX_SCALE = 20;
 const MIN_MARK_SIZE = 0.003;
+const FOCUS_DURATION = 500;
 
 @Component({
   selector: 'app-image-dialog',
@@ -23,6 +24,7 @@ export class ImageDialog {
   readonly image = input<SourceImage | null>(null);
   readonly imageUrl = input<string | null>(null);
   readonly initialFileName = input('');
+  readonly initialPersonIds = input<string[] | null>(null);
   readonly saved = output<SourceImageData>();
   readonly cancelled = output<void>();
   readonly deleted = output<void>();
@@ -34,7 +36,9 @@ export class ImageDialog {
   protected readonly fileName = signal('');
   protected readonly type = signal<ImageType>('other-document');
   protected readonly urlField = signal('');
+  protected readonly copyStatus = signal<'' | 'success' | 'error'>('');
   protected readonly location = signal('');
+  protected readonly date = signal('');
   protected readonly note = signal('');
   protected readonly marks = signal<ImageMark[]>([]);
   protected readonly personIds = signal<string[]>([]);
@@ -50,6 +54,8 @@ export class ImageDialog {
   protected readonly contrast = signal(100);
   protected readonly sharpen = signal(0);
   protected readonly inverted = signal(false);
+  protected readonly grayscale = signal(false);
+  protected readonly originalView = signal(false);
 
   protected readonly sharpenKernel = computed(() => {
     const a = this.sharpen() / 50;
@@ -57,9 +63,11 @@ export class ImageDialog {
   });
 
   protected readonly imageFilter = computed(() => {
+    if (this.originalView()) return 'none';
     const base = `brightness(${this.brightness()}%) contrast(${this.contrast()}%)`;
     const inverted = this.inverted() ? `${base} invert(100%)` : base;
-    return this.sharpen() > 0 ? `${inverted} url(#kx-sharpen)` : inverted;
+    const grayscale = this.grayscale() ? `${inverted} grayscale(100%)` : inverted;
+    return this.sharpen() > 0 ? `${grayscale} url(#kx-sharpen)` : grayscale;
   });
   protected readonly naturalSize = signal<{ w: number; h: number } | null>(null);
   protected readonly draft = signal<ImageMark | null>(null);
@@ -67,6 +75,11 @@ export class ImageDialog {
   private readonly viewer = viewChild<ElementRef<HTMLElement>>('viewer');
   private pan: { x: number; y: number; tx: number; ty: number } | null = null;
   private drawStart: { x: number; y: number } | null = null;
+  private focusFrame: number | null = null;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.cancelFocusAnimation());
+  }
 
   protected readonly markedPersonIds = computed(
     () => new Set(this.marks().flatMap((m) => (m.personId ? [m.personId] : []))),
@@ -89,12 +102,13 @@ export class ImageDialog {
       this.type.set(img.type);
       this.urlField.set(img.url ?? '');
       this.location.set(img.location ?? '');
+      this.date.set(img.date ?? '');
       this.note.set(img.note ?? '');
       this.marks.set(img.marks.map((m) => ({ ...m })));
       this.personIds.set([...img.personIds]);
     } else {
       this.fileName.set(this.initialFileName());
-      this.personIds.set([this.personId()]);
+      this.personIds.set(this.initialPersonIds() ?? [this.personId()]);
     }
   }
 
@@ -102,6 +116,7 @@ export class ImageDialog {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     if (file) {
+      this.cancelFocusAnimation();
       this.naturalSize.set(null);
       this.url.set(URL.createObjectURL(file));
     }
@@ -109,7 +124,10 @@ export class ImageDialog {
   }
 
   protected onImageLoad(img: HTMLImageElement): void {
+    this.cancelFocusAnimation();
     this.naturalSize.set({ w: img.naturalWidth, h: img.naturalHeight });
+    const focusedId = this.focusedPersonId();
+    if (focusedId && this.focusMarks(focusedId)) return;
     const box = this.viewer()?.nativeElement;
     if (!box) return;
     const k = Math.min(box.clientWidth / img.naturalWidth, box.clientHeight / img.naturalHeight, 1) * 0.95;
@@ -120,6 +138,7 @@ export class ImageDialog {
 
   protected onWheel(event: WheelEvent): void {
     event.preventDefault();
+    this.cancelFocusAnimation();
     const rect = this.viewer()!.nativeElement.getBoundingClientRect();
     const cx = event.clientX - rect.left;
     const cy = event.clientY - rect.top;
@@ -132,6 +151,7 @@ export class ImageDialog {
 
   protected onPointerDown(event: PointerEvent): void {
     if (event.button !== 0 || !this.naturalSize()) return;
+    this.cancelFocusAnimation();
     (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
     if (this.tool() === 'hand') {
       this.pan = { x: event.clientX, y: event.clientY, tx: this.tx(), ty: this.ty() };
@@ -176,7 +196,10 @@ export class ImageDialog {
   }
 
   protected toggleFocus(personId: string): void {
-    this.focusedPersonId.update((id) => (id === personId ? null : personId));
+    this.cancelFocusAnimation();
+    const next = this.focusedPersonId() === personId ? null : personId;
+    this.focusedPersonId.set(next);
+    if (next) this.focusMarks(next);
   }
 
   protected addPerson(select: HTMLSelectElement): void {
@@ -187,7 +210,10 @@ export class ImageDialog {
   protected removePerson(id: string): void {
     this.personIds.update((ids) => ids.filter((x) => x !== id));
     this.marks.update((list) => list.map((m) => (m.personId === id ? { ...m, personId: undefined } : m)));
-    if (this.focusedPersonId() === id) this.focusedPersonId.set(null);
+    if (this.focusedPersonId() === id) {
+      this.focusedPersonId.set(null);
+      this.cancelFocusAnimation();
+    }
   }
 
   protected resetFilters(): void {
@@ -195,6 +221,28 @@ export class ImageDialog {
     this.contrast.set(100);
     this.sharpen.set(0);
     this.inverted.set(false);
+    this.grayscale.set(false);
+    this.originalView.set(false);
+  }
+
+  protected async copyUrl(input: HTMLInputElement): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(input.value);
+      this.copyStatus.set('success');
+    } catch {
+      this.copyStatus.set('error');
+      input.focus();
+      input.select();
+    }
+  }
+
+  protected openDatePicker(picker: HTMLInputElement): void {
+    if (typeof picker.showPicker === 'function') {
+      picker.showPicker();
+    } else {
+      picker.focus();
+      picker.click();
+    }
   }
 
   protected save(): void {
@@ -205,10 +253,62 @@ export class ImageDialog {
       type: this.type(),
       url: this.urlField().trim(),
       location: this.location().trim(),
+      date: this.date().trim(),
       note: this.note().trim(),
       marks: this.marks(),
       personIds: this.personIds(),
     });
+  }
+
+  private focusMarks(personId: string): boolean {
+    const size = this.naturalSize();
+    const box = this.viewer()?.nativeElement;
+    const marks = this.marks().filter((mark) => mark.personId === personId && mark.width > 0 && mark.height > 0);
+    if (!size || !box || !box.clientWidth || !box.clientHeight || !marks.length) return false;
+
+    const left = Math.min(...marks.map((mark) => mark.x)) * size.w;
+    const right = Math.max(...marks.map((mark) => mark.x + mark.width)) * size.w;
+    const top = Math.min(...marks.map((mark) => mark.y)) * size.h;
+    const bottom = Math.max(...marks.map((mark) => mark.y + mark.height)) * size.h;
+    const k = Math.min(MAX_SCALE, Math.max(MIN_SCALE, Math.min(
+      box.clientWidth * 0.8 / (right - left),
+      box.clientHeight * 0.8 / (bottom - top),
+    )));
+    this.animateFocus(
+      box.clientWidth / 2 - (left + right) / 2 * k,
+      box.clientHeight / 2 - (top + bottom) / 2 * k,
+      k,
+    );
+    return true;
+  }
+
+  private animateFocus(targetX: number, targetY: number, targetScale: number): void {
+    this.cancelFocusAnimation();
+    const startX = this.tx();
+    const startY = this.ty();
+    const startScale = this.scale();
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      this.tx.set(targetX);
+      this.ty.set(targetY);
+      this.scale.set(targetScale);
+      return;
+    }
+
+    const start = performance.now();
+    const step = (now: number) => {
+      const progress = Math.min(1, (now - start) / FOCUS_DURATION);
+      const eased = 1 - (1 - progress) ** 3;
+      this.tx.set(startX + (targetX - startX) * eased);
+      this.ty.set(startY + (targetY - startY) * eased);
+      this.scale.set(startScale + (targetScale - startScale) * eased);
+      this.focusFrame = progress < 1 ? requestAnimationFrame(step) : null;
+    };
+    this.focusFrame = requestAnimationFrame(step);
+  }
+
+  private cancelFocusAnimation(): void {
+    if (this.focusFrame !== null) cancelAnimationFrame(this.focusFrame);
+    this.focusFrame = null;
   }
 
   private toImagePoint(event: PointerEvent): { x: number; y: number } {

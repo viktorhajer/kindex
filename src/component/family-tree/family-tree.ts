@@ -14,10 +14,17 @@ const ROW_SPACING = 84;
 const COLUMN_SPACING = 290;
 const MIN_ZOOM = 0.2;
 const MAX_ZOOM = 2;
+const FIT_MARGIN = 32;
+const FOCUS_ZOOM = 1.3;
 
 interface Link {
   key: string;
   path: string;
+  sourceCount: number;
+  midpointX: number;
+  midpointY: number;
+  countRadius: number;
+  persons: [Person, Person] | null;
 }
 
 @Component({
@@ -30,10 +37,11 @@ export class FamilyTree {
   protected readonly service = inject(PersonService);
   protected readonly imageService = inject(ImageService);
   readonly addParent = output<{ childId: string; gender: Gender }>();
+  readonly sourcesOpened = output<[Person, Person]>();
 
   protected readonly cardWidth = CARD_WIDTH;
   protected readonly cardHeight = CARD_HEIGHT;
-  protected readonly minZoom = MIN_ZOOM;
+  protected readonly minZoom = signal(MIN_ZOOM);
   protected readonly maxZoom = MAX_ZOOM;
   protected readonly fullName = fullName;
   protected readonly lifeSpan = lifeSpan;
@@ -56,6 +64,7 @@ export class FamilyTree {
 
   protected readonly transform = signal<ZoomTransform>(zoomIdentity);
   protected readonly svgRef = viewChild.required<ElementRef<SVGSVGElement>>('svg');
+  private readonly zoomControls = viewChild.required<ElementRef<HTMLElement>>('zoomControls');
   private zoomBehavior?: ZoomBehavior<SVGSVGElement, unknown>;
 
   protected readonly layout = computed(() => {
@@ -63,11 +72,35 @@ export class FamilyTree {
     if (!data) return { nodes: [] as HierarchyPointNode<TreeNode>[], links: [] as Link[] };
 
     const root = tree<TreeNode>().nodeSize([ROW_SPACING, COLUMN_SPACING])(hierarchy(data, (d) => d.children));
-    const links = root.links().map((l, i) => {
+    const sourcesByPerson = new Map<string, Set<string>[]>();
+    for (const image of this.imageService.images()) {
+      const personIds = new Set(image.personIds);
+      for (const id of personIds) {
+        const sources = sourcesByPerson.get(id) ?? [];
+        sources.push(personIds);
+        sourcesByPerson.set(id, sources);
+      }
+    }
+    const links = root.links().map<Link>((l, i) => {
       const x0 = l.source.y;
       const x1 = l.target.y + CARD_WIDTH;
       const mid = (x0 + x1) / 2;
-      return { key: `${i}-${l.target.data.person?.id ?? 'p'}`, path: `M${x0},${l.source.x}H${mid}V${l.target.x}H${x1}` };
+      const sourcePerson = l.source.data.person;
+      const targetPerson = l.target.data.person;
+      const sourceId = sourcePerson?.id;
+      const targetId = targetPerson?.id;
+      const sourceCount = sourceId && targetId
+        ? (sourcesByPerson.get(sourceId) ?? []).filter((personIds) => personIds.has(targetId)).length
+        : 0;
+      return {
+        key: `${i}-${targetId ?? 'p'}`,
+        path: `M${x0},${l.source.x}H${mid}V${l.target.x}H${x1}`,
+        sourceCount,
+        midpointX: mid,
+        midpointY: (l.source.x + l.target.x) / 2,
+        countRadius: Math.max(10, 5 + String(sourceCount).length * 3),
+        persons: sourcePerson && targetPerson ? [sourcePerson, targetPerson] : null,
+      };
     });
     return { nodes: root.descendants(), links };
   });
@@ -97,20 +130,67 @@ export class FamilyTree {
     });
   }
 
-  private centerOn(id: string): void {
+  private centerOn(id: string, scale = this.transform().k): void {
     const node = this.layout().nodes.find((n) => n.data.person?.id === id);
     const svg = this.svgRef().nativeElement;
     if (!node || !this.zoomBehavior) return;
-    const k = this.transform().k;
     const target = zoomIdentity
-      .translate(svg.clientWidth / 2 - (node.y + CARD_WIDTH / 2) * k, svg.clientHeight / 2 - node.x * k)
-      .scale(k);
+      .translate(svg.clientWidth / 2 - (node.y + CARD_WIDTH / 2) * scale, svg.clientHeight / 2 - node.x * scale)
+      .scale(scale);
     select(svg).transition().duration(500).call(this.zoomBehavior.transform, target);
+  }
+
+  protected focusSelected(): void {
+    const id = this.service.selectedId();
+    if (!id) return;
+    const svg = this.svgRef().nativeElement;
+    const scale = Math.max(this.minZoom(), Math.min(FOCUS_ZOOM, svg.clientWidth / (2.6 * COLUMN_SPACING), svg.clientHeight / (4.4 * ROW_SPACING)));
+    this.centerOn(id, scale);
   }
 
   protected setZoom(value: string): void {
     const svg = this.svgRef().nativeElement;
     if (this.zoomBehavior) select(svg).call(this.zoomBehavior.scaleTo, +value);
+  }
+
+  protected fitDiagram(): void {
+    const svg = this.svgRef().nativeElement;
+    const { nodes, links } = this.layout();
+    if (!nodes.length || !this.zoomBehavior || !svg.clientWidth || !svg.clientHeight) return;
+
+    let left = Infinity;
+    let right = -Infinity;
+    let top = Infinity;
+    let bottom = -Infinity;
+    for (const node of nodes) {
+      left = Math.min(left, node.y);
+      right = Math.max(right, node.y + CARD_WIDTH);
+      top = Math.min(top, node.x - CARD_HEIGHT / 2);
+      const extraHeight = node.data.person && this.imageService.countsByPerson().has(node.data.person.id) ? 8 : 0;
+      bottom = Math.max(bottom, node.x + CARD_HEIGHT / 2 + extraHeight);
+    }
+    for (const link of links) {
+      if (!link.persons) continue;
+      left = Math.min(left, link.midpointX - link.countRadius);
+      right = Math.max(right, link.midpointX + link.countRadius);
+      top = Math.min(top, link.midpointY - link.countRadius);
+      bottom = Math.max(bottom, link.midpointY + link.countRadius);
+    }
+
+    const svgRect = svg.getBoundingClientRect();
+    const controlsRect = this.zoomControls().nativeElement.getBoundingClientRect();
+    const bottomInset = Math.max(FIT_MARGIN, svgRect.bottom - controlsRect.top + FIT_MARGIN);
+    const availableWidth = Math.max(1, svg.clientWidth - 2 * FIT_MARGIN);
+    const availableHeight = Math.max(1, svg.clientHeight - FIT_MARGIN - bottomInset);
+    const k = Math.min(MAX_ZOOM, availableWidth / (right - left), availableHeight / (bottom - top));
+    const minZoom = Math.min(this.minZoom(), k);
+    this.minZoom.set(minZoom);
+    this.zoomBehavior.scaleExtent([minZoom, MAX_ZOOM]);
+    const target = zoomIdentity
+      .translate(svg.clientWidth / 2 - ((left + right) / 2) * k,
+        FIT_MARGIN + availableHeight / 2 - ((top + bottom) / 2) * k)
+      .scale(k);
+    select(svg).transition().duration(500).call(this.zoomBehavior.transform, target);
   }
 
   protected toggle(event: Event, id: string): void {

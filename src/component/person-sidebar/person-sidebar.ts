@@ -1,13 +1,14 @@
 import { Component, computed, inject, input, output } from '@angular/core';
 import { Person, fullName, lifeSpan } from '../../models/person';
-import { SourceImage, imageTypeLabel } from '../../models/source-image';
+import { SourceImage } from '../../models/source-image';
 import { ImageService } from '../../services/image.service';
 import { PersonService } from '../../services/person.service';
 import { Avatar } from '../avatar/avatar';
+import { SourceList } from '../source-list/source-list';
 
 @Component({
   selector: 'app-person-sidebar',
-  imports: [Avatar],
+  imports: [Avatar, SourceList],
   templateUrl: './person-sidebar.html',
   styleUrl: './person-sidebar.scss',
 })
@@ -27,8 +28,6 @@ export class PersonSidebar {
   protected readonly images = computed(() => this.imageService.forPerson(this.person().id));
   protected readonly fullName = fullName;
   protected readonly lifeSpan = lifeSpan;
-  protected readonly imageTypeLabel = imageTypeLabel;
-
   protected onFileChosen(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];

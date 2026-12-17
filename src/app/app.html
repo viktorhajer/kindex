@@ -30,7 +30,8 @@
         (imageOpened)="dialog.set({ kind: 'image', personId: person.id, image: $event, url: null, fileName: '' })"
       />
     }
-    <app-family-tree animate.enter="kx-fade-in" (addParent)="openAddParent($event.childId)" />
+    <app-family-tree animate.enter="kx-fade-in" (addParent)="openAddParent($event.childId)"
+      (sourcesOpened)="dialog.set({ kind: 'sources', persons: $event })" />
     </div>
   </div>
 }
@@ -60,9 +61,16 @@
     [image]="d.image"
     [imageUrl]="d.url"
     [initialFileName]="d.fileName"
+    [initialPersonIds]="d.returnTo ? [d.returnTo.persons[0].id, d.returnTo.persons[1].id] : null"
     (saved)="saveImage($event)"
     (cancelled)="closeDialog()"
-    (deleted)="dialog.set({ kind: 'image-delete', image: d.image! })"
+    (deleted)="requestImageDelete()"
+  />
+}
+@if (sourcesDialog(); as d) {
+  <app-sources-dialog animate.enter="kx-fade-in" animate.leave="kx-fade-out"
+    [first]="d.persons[0]" [second]="d.persons[1]"
+    (imageOpened)="openSharedImage($event, d)" (imageUploaded)="uploadSharedImage($event, d)" (closed)="closeDialog()"
   />
 }
 @if (imageDeleteDialog(); as d) {
@@ -70,7 +78,7 @@
     title="Forrás törlése"
     message="A forrás törlésével az összes személyhez tartozó kapcsolata is törlődik. Biztosan törölni szeretnéd?"
     (confirmed)="confirmImageDelete(d.image)"
-    (cancelled)="dialog.set(null)"
+    (cancelled)="closeDialog()"
   />
 }
 @if (clearDialog()) {
@@ -103,4 +111,3 @@
     (cancelled)="dialog.set(null)"
   />
 }
-

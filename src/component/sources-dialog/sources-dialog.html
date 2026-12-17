@@ -1,0 +1,17 @@
+<div class="kx-backdrop">
+  <div class="kx-dialog sources-dialog" role="dialog" aria-modal="true" aria-labelledby="sources-title">
+    <h2 id="sources-title">Források</h2>
+    <div class="people">
+      <div>{{ fullName(first()) }}{{ lifeSpan(first()) ? ' (' + lifeSpan(first()) + ')' : '' }}</div>
+      <div>{{ fullName(second()) }}{{ lifeSpan(second()) ? ' (' + lifeSpan(second()) + ')' : '' }}</div>
+    </div>
+    <div class="list">
+      <app-source-list [images]="images()" (imageOpened)="imageOpened.emit($event)" />
+    </div>
+    <div class="footer">
+      <button class="kx-btn" type="button" (click)="closed.emit()">Bezárás</button>
+      <button class="kx-btn primary" type="button" (click)="fileInput.click()">Hozzáadás</button>
+      <input #fileInput type="file" accept="image/jpeg,image/png" hidden (change)="onFileChosen($event)" />
+    </div>
+  </div>
+</div>

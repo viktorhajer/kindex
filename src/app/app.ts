@@ -7,25 +7,29 @@ import { PersonDialog } from '../component/person-dialog/person-dialog';
 import { PersonSidebar } from '../component/person-sidebar/person-sidebar';
 import { SearchBar } from '../component/search-bar/search-bar';
 import { StartScreen } from '../component/start-screen/start-screen';
+import { SourcesDialog } from '../component/sources-dialog/sources-dialog';
 import { Gender, Person, PersonData } from '../models/person';
 import { SourceImage, SourceImageData } from '../models/source-image';
 import { ImageService } from '../services/image.service';
 import { DataService } from '../services/data.service';
 import { PersonService } from '../services/person.service';
 
+type SourcesState = { kind: 'sources'; persons: [Person, Person] };
+
 type DialogState =
   | { kind: 'create' }
   | { kind: 'parent'; childId: string; allowed: Gender[] }
   | { kind: 'edit'; person: Person }
   | { kind: 'delete'; person: Person }
-  | { kind: 'image'; personId: string; image: SourceImage | null; url: string | null; fileName: string }
-  | { kind: 'image-delete'; image: SourceImage }
+  | SourcesState
+  | { kind: 'image'; personId: string; image: SourceImage | null; url: string | null; fileName: string; returnTo?: SourcesState }
+  | { kind: 'image-delete'; image: SourceImage; returnTo?: SourcesState }
   | { kind: 'clear' }
   | { kind: 'message'; text: string };
 
 @Component({
   selector: 'app-root',
-  imports: [StartScreen, FamilyTree, PersonSidebar, PersonDialog, ConfirmDialog, ImageDialog, SearchBar, Logo],
+  imports: [StartScreen, FamilyTree, PersonSidebar, PersonDialog, ConfirmDialog, ImageDialog, SearchBar, Logo, SourcesDialog],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
@@ -62,6 +66,10 @@ export class App {
     const d = this.dialog();
     return d?.kind === 'image-delete' ? d : null;
   });
+  protected readonly sourcesDialog = computed(() => {
+    const d = this.dialog();
+    return d?.kind === 'sources' ? d : null;
+  });
 
   protected readonly createDialog = computed(() => this.dialog()?.kind === 'create');
   protected readonly parentDialog = computed(() => {
@@ -96,6 +104,28 @@ export class App {
     this.dialog.set({ kind: 'image', personId, image: null, url: URL.createObjectURL(file), fileName: file.name });
   }
 
+  protected openSharedImage(image: SourceImage, sources: SourcesState): void {
+    this.dialog.set({ kind: 'image', personId: sources.persons[0].id, image, url: null, fileName: '', returnTo: sources });
+  }
+
+  protected uploadSharedImage(file: File, sources: SourcesState): void {
+    this.dialog.set({
+      kind: 'image',
+      personId: sources.persons[0].id,
+      image: null,
+      url: URL.createObjectURL(file),
+      fileName: file.name,
+      returnTo: sources,
+    });
+  }
+
+  protected requestImageDelete(): void {
+    const d = this.dialog();
+    if (d?.kind === 'image' && d.image) {
+      this.dialog.set({ kind: 'image-delete', image: d.image, returnTo: d.returnTo });
+    }
+  }
+
   protected saveImage(data: SourceImageData): void {
     const d = this.dialog();
     if (d?.kind !== 'image') return;
@@ -112,7 +142,7 @@ export class App {
   protected closeDialog(): void {
     const d = this.dialog();
     if (d?.kind === 'image' && d.url) URL.revokeObjectURL(d.url);
-    this.dialog.set(null);
+    this.dialog.set(d?.kind === 'image' || d?.kind === 'image-delete' ? d.returnTo ?? null : null);
   }
 
   protected confirmDelete(person: Person): void {

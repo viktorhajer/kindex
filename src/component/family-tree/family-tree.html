@@ -7,7 +7,26 @@
     </defs>
     <g [attr.transform]="transformAttr()">
       @for (link of layout().links; track link.key) {
-        <path class="link" [attr.d]="link.path" animate.enter="kx-fade-in" />
+        <path class="link" [class.has-sources]="link.sourceCount" [attr.d]="link.path" animate.enter="kx-fade-in" />
+      }
+      @for (link of layout().links; track link.key) {
+        @if (link.persons; as persons) {
+          <g class="link-count" [class.empty]="!link.sourceCount" role="button" tabindex="0"
+             [attr.aria-label]="(link.sourceCount ? link.sourceCount + ' közös forrás' : 'Közös forrás hozzáadása') + ': ' + fullName(persons[0]) + ', ' + fullName(persons[1])"
+             [attr.transform]="'translate(' + link.midpointX + ',' + link.midpointY + ')'"
+             (mousedown)="$event.stopPropagation()" (touchstart)="$event.stopPropagation()"
+             (click)="sourcesOpened.emit(persons); $event.stopPropagation()"
+             (keydown.enter)="sourcesOpened.emit(persons); $event.preventDefault()"
+             (keydown.space)="sourcesOpened.emit(persons); $event.preventDefault()">
+            <title>{{ link.sourceCount ? link.sourceCount + ' közös forrás' : 'Közös forrás hozzáadása' }}</title>
+            <circle [attr.r]="link.countRadius" />
+            @if (link.sourceCount) {
+              <text text-anchor="middle" dominant-baseline="central">{{ link.sourceCount }}</text>
+            } @else {
+              <path class="plus" d="M-5 0h10M0 -5v10" />
+            }
+          </g>
+        }
       }
       @for (node of layout().nodes; track node.data.person?.id ?? node.data.placeholder?.childId + (node.data.placeholder?.gender ?? '')) {
         <g [attr.transform]="'translate(' + node.y + ',' + (node.x - cardHeight / 2) + ')'" animate.enter="kx-fade-in" animate.leave="kx-fade-out">
@@ -56,17 +75,31 @@
     </g>
   </svg>
 
-  <div class="zoom">
+  <div #zoomControls class="zoom">
     <span>−</span>
     <input
       type="range"
       step="0.05"
-      [min]="minZoom"
+      [min]="minZoom()"
       [max]="maxZoom"
       [value]="transform().k"
       (input)="setZoom($any($event.target).value)"
     />
     <span>+</span>
     <span class="percent">{{ (transform().k * 100).toFixed(0) }}%</span>
+    <button class="fit" type="button" title="Teljes diagram megjelenítése" aria-label="Teljes diagram megjelenítése" (click)="fitDiagram()">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 4H4v5M15 4h5v5M4 15v5h5M20 15v5h-5" />
+        <rect x="8" y="8" width="8" height="8" rx="1" />
+      </svg>
+    </button>
+    <button class="fit" type="button" title="Kijelölt személy középre helyezése" aria-label="Kijelölt személy középre helyezése"
+      [disabled]="!service.selectedId()" (click)="focusSelected()">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="7" />
+        <circle cx="12" cy="12" r="2" />
+        <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+      </svg>
+    </button>
   </div>
 </div>
