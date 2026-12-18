@@ -29,8 +29,8 @@ export function migratePerson(person: StoredPerson): Person {
   };
 }
 
-export function dateYear(value: string | undefined): string | undefined {
-  return value !== undefined && /^\d{4}/.test(value) ? value.slice(0, 4) : undefined;
+export function dateYear(value: string | null | undefined): string | undefined {
+  return typeof value === 'string' && /^\d{4}/.test(value) ? value.slice(0, 4) : undefined;
 }
 
 export function fullName(p: Person): string {
@@ -42,6 +42,13 @@ export function lifeSpan(p: Person): string {
   const death = dateYear(p.deathDate);
   if (birth === undefined && death === undefined) return '';
   return `${birth ?? '?'} – ${death ?? ''}`.trim();
+}
+
+export function lifeSpanWithDeceased(p: Person): string {
+  if (dateYear(p.deathDate)) return lifeSpan(p);
+  const birth = dateYear(p.birthDate);
+  if (p.deceased) return birth ? `${birth} – Elhunyt` : 'Elhunyt';
+  return birth ?? '';
 }
 
 export interface TreeNode {

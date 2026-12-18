@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { ConfirmDialog } from '../component/confirm-dialog/confirm-dialog';
 import { AllSourcesDialog } from '../component/all-sources-dialog/all-sources-dialog';
+import { AllDocumentsDialog } from '../component/all-documents-dialog/all-documents-dialog';
 import { FamilyTree } from '../component/family-tree/family-tree';
 import { FavoritesDialog } from '../component/favorites-dialog/favorites-dialog';
 import { DocumentDialog } from '../component/document-dialog/document-dialog';
@@ -23,6 +24,7 @@ import { Fact } from '../models/fact';
 
 type SourcesState = { kind: 'sources'; persons: [Person, Person] };
 type AllSourcesState = { kind: 'all-sources'; query: string; type: string };
+type AllDocumentsState = { kind: 'all-documents'; query: string };
 type SourceListState = SourcesState | AllSourcesState;
 
 type DialogState =
@@ -32,9 +34,10 @@ type DialogState =
   | { kind: 'edit'; person: Person }
   | { kind: 'delete'; person: Person }
   | { kind: 'favorites' }
-  | { kind: 'document'; personId: string; document: Document | null; error: string }
+  | { kind: 'document'; personId: string; document: Document | null; error: string; returnTo?: AllDocumentsState }
   | SourcesState
   | AllSourcesState
+  | AllDocumentsState
   | { kind: 'image'; personId: string; image: SourceImage | null; url: string | null; fileName: string; returnTo?: SourceListState }
   | { kind: 'image-delete'; image: SourceImage; returnTo?: SourceListState }
   | { kind: 'clear' }
@@ -42,7 +45,7 @@ type DialogState =
 
 @Component({
   selector: 'app-root',
-  imports: [StartScreen, FamilyTree, FavoritesDialog, AllSourcesDialog, PersonSidebar, PersonDialog, ConfirmDialog, ImageDialog, DocumentDialog, SearchBar, Logo, SourcesDialog],
+  imports: [StartScreen, FamilyTree, FavoritesDialog, AllSourcesDialog, AllDocumentsDialog, PersonSidebar, PersonDialog, ConfirmDialog, ImageDialog, DocumentDialog, SearchBar, Logo, SourcesDialog],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
@@ -60,6 +63,10 @@ export class App {
   protected readonly allSourcesDialog = computed(() => {
     const d = this.dialog();
     return d?.kind === 'all-sources' ? d : null;
+  });
+  protected readonly allDocumentsDialog = computed(() => {
+    const d = this.dialog();
+    return d?.kind === 'all-documents' ? d : null;
   });
   protected readonly messageDialog = computed(() => {
     const d = this.dialog();
@@ -86,6 +93,20 @@ export class App {
 
   protected updateSourceFilters(update: Partial<Pick<AllSourcesState, 'query' | 'type'>>): void {
     this.dialog.update((state) => state?.kind === 'all-sources' ? { ...state, ...update } : state);
+  }
+
+  protected updateDocumentQuery(query: string): void {
+    this.dialog.update((state) => state?.kind === 'all-documents' ? { ...state, query } : state);
+  }
+
+  protected openListedDocument(document: Document, returnTo: AllDocumentsState): void {
+    const personId = document.personIds.find((id) => this.service.get(id));
+    if (!personId) {
+      console.error('A dokumentumhoz nem tartozik érvényes személy.', document.id);
+      this.dialog.set({ kind: 'message', title: 'Dokumentum megnyitása', text: 'A dokumentumhoz nem tartozik érvényes személy.' });
+      return;
+    }
+    this.dialog.set({ kind: 'document', personId, document, error: '', returnTo });
   }
 
   protected readonly imageDialog = computed(() => {
@@ -243,7 +264,7 @@ export class App {
   protected closeDialog(): void {
     const d = this.dialog();
     if (d?.kind === 'image' && d.url) URL.revokeObjectURL(d.url);
-    this.dialog.set(d?.kind === 'image' || d?.kind === 'image-delete' ? d.returnTo ?? null : null);
+    this.dialog.set(d?.kind === 'image' || d?.kind === 'image-delete' || d?.kind === 'document' ? d.returnTo ?? null : null);
   }
 
   protected confirmDelete(person: Person): void {

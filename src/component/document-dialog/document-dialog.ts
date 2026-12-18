@@ -1,7 +1,7 @@
 import { Component, ElementRef, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Document, DocumentData } from '../../models/document';
-import { Person, fullName, lifeSpan } from '../../models/person';
+import { Person, fullName, lifeSpanWithDeceased } from '../../models/person';
 import { PersonService } from '../../services/person.service';
 import { DocumentPdfService } from '../../services/document-pdf.service';
 import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
@@ -38,7 +38,7 @@ export class DocumentDialog {
   protected readonly submitted = signal(false);
   protected readonly confirmDelete = signal(false);
   protected readonly fullName = fullName;
-  protected readonly lifeSpan = lifeSpan;
+  protected readonly lifeSpan = lifeSpanWithDeceased;
   protected readonly linkedPersons = computed(() => this.personIds()
     .map((id) => this.personService.get(id)).filter((person): person is Person => !!person));
   protected readonly availablePersons = computed(() => {

@@ -1,6 +1,6 @@
 import { Component, DestroyRef, ElementRef, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Person, fullName, lifeSpan } from '../../models/person';
+import { Person, fullName, lifeSpanWithDeceased } from '../../models/person';
 import { IMAGE_TYPES, ImageMark, ImageType, SourceImage, SourceImageData } from '../../models/source-image';
 import { PersonService } from '../../services/person.service';
 
@@ -31,7 +31,7 @@ export class ImageDialog {
 
   protected readonly types = IMAGE_TYPES;
   protected readonly fullName = fullName;
-  protected readonly lifeSpan = lifeSpan;
+  protected readonly lifeSpan = lifeSpanWithDeceased;
 
   protected readonly fileName = signal('');
   protected readonly type = signal<ImageType>('other-document');

@@ -37,7 +37,7 @@
               <svg app-avatar [gender]="person.gender" x="10" y="14" width="36" height="36"></svg>
               <g clip-path="url(#kx-card-text)">
                 <text class="name" x="50" y="27">{{ shortName(person) }}</text>
-                <text class="years" x="50" y="44">{{ diagramLifeSpan(person) }} ({{ service.generations().get(person.id) }})</text>
+                <text class="years" x="50" y="44">{{ lifeSpanWithDeceased(person) }} ({{ service.generations().get(person.id) }})</text>
                 @if (imageService.countsByPerson().get(person.id); as count) {
                                   <text class="sources" x="50" y="60">{{ count }} forrás</text>
                 }

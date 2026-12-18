@@ -1,5 +1,5 @@
 import { Component, computed, inject, input, output, signal } from '@angular/core';
-import { Person, fullName, lifeSpan } from '../../models/person';
+import { Person, fullName, lifeSpanWithDeceased } from '../../models/person';
 import { SourceImage } from '../../models/source-image';
 import { Document } from '../../models/document';
 import { dateSortKey, formatFullDate } from '../../models/date';
@@ -70,7 +70,7 @@ export class PersonSidebar {
     !this.personService.persons().some((p) => p.fatherId === this.person().id || p.motherId === this.person().id),
   );
   protected readonly fullName = fullName;
-  protected readonly lifeSpan = lifeSpan;
+  protected readonly lifeSpanWithDeceased = lifeSpanWithDeceased;
   protected readonly formatFullDate = formatFullDate;
   protected onFileChosen(event: Event): void {
     const input = event.target as HTMLInputElement;

@@ -4,7 +4,7 @@ import { HierarchyPointNode, hierarchy, tree } from 'd3-hierarchy';
 import { select } from 'd3-selection';
 import 'd3-transition';
 import { ZoomBehavior, ZoomTransform, zoom, zoomIdentity } from 'd3-zoom';
-import { Gender, Person, TreeNode, dateYear, fullName, lifeSpan } from '../../models/person';
+import { Gender, Person, TreeNode, fullName, lifeSpanWithDeceased } from '../../models/person';
 import { ImageService } from '../../services/image.service';
 import { PersonService } from '../../services/person.service';
 
@@ -44,12 +44,7 @@ export class FamilyTree {
   protected readonly minZoom = signal(MIN_ZOOM);
   protected readonly maxZoom = MAX_ZOOM;
   protected readonly fullName = fullName;
-  protected diagramLifeSpan(person: Person): string {
-    if (dateYear(person.deathDate)) return lifeSpan(person);
-    const birth = dateYear(person.birthDate);
-    if (person.deceased) return birth ? `${birth} – Elhunyt` : 'Elhunyt';
-    return birth ?? '';
-  }
+  protected readonly lifeSpanWithDeceased = lifeSpanWithDeceased;
 
   private readonly measureCtx = document.createElement('canvas').getContext('2d');
 
