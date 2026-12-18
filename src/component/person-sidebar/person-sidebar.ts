@@ -2,7 +2,7 @@ import { Component, computed, inject, input, output, signal } from '@angular/cor
 import { Person, fullName, lifeSpanWithDeceased } from '../../models/person';
 import { SourceImage } from '../../models/source-image';
 import { Document } from '../../models/document';
-import { dateSortKey, formatFullDate } from '../../models/date';
+import { dateSortKey, formatFullDate, isDefinitelyBefore } from '../../models/date';
 import { DocumentService } from '../../services/document.service';
 import { FactService } from '../../services/fact.service';
 import { ImageService } from '../../services/image.service';
@@ -38,6 +38,12 @@ export class PersonSidebar {
   protected readonly documents = computed(() => this.documentService.forPerson(this.person().id));
   protected readonly details = computed(() => {
     const person = this.person();
+    const people = this.personService.persons();
+    const children = people.filter((child) => child.fatherId === person.id || child.motherId === person.id);
+    const partnerIds = new Set(children.map((child) =>
+      child.fatherId === person.id ? child.motherId : child.fatherId,
+    ).filter((id): id is string => !!id && id !== person.id));
+    const partners = people.filter((candidate) => partnerIds.has(candidate.id));
     const entries = [
       { key: 'birth', name: 'Születés', date: person.birthDate, place: person.birthPlace, deceased: false },
       ...(person.deceased || person.deathDate || person.deathPlace ? [{
@@ -46,6 +52,17 @@ export class PersonSidebar {
       }] : []),
       ...this.factService.forPerson(person.id).map((fact) => ({
         key: `fact:${fact.id}`, name: fact.name, date: fact.date, place: fact.place, deceased: false,
+      })),
+      ...children.filter((child) => child.birthDate?.trim()).map((child) => ({
+        key: `child-birth:${child.id}`, name: 'Gyermek születése', date: child.birthDate,
+        place: child.birthPlace, deceased: false,
+      })),
+      ...partners.filter((partner) => partner.deathDate?.trim() &&
+        (person.deathDate
+          ? isDefinitelyBefore(partner.deathDate, person.deathDate)
+          : !person.deceased && !person.deathPlace)).map((partner) => ({
+        key: `partner-death:${partner.id}`, name: 'Házastárs halála', date: partner.deathDate,
+        place: partner.deathPlace, deceased: false,
       })),
     ];
     return entries.sort((a, b) => dateSortKey(a.date) - dateSortKey(b.date));
