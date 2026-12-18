@@ -40,8 +40,10 @@ export class PersonSidebar {
     const person = this.person();
     const entries = [
       { key: 'birth', name: 'Születés', date: person.birthDate, place: person.birthPlace, deceased: false },
-      { key: 'death', name: 'Elhalálozás', date: person.deathDate, place: person.deathPlace,
-        deceased: !!person.deceased && !person.deathDate && !person.deathPlace },
+      ...(person.deceased || person.deathDate || person.deathPlace ? [{
+        key: 'death', name: 'Elhalálozás', date: person.deathDate, place: person.deathPlace,
+        deceased: !!person.deceased && !person.deathDate && !person.deathPlace,
+      }] : []),
       ...this.factService.forPerson(person.id).map((fact) => ({
         key: `fact:${fact.id}`, name: fact.name, date: fact.date, place: fact.place, deceased: false,
       })),
