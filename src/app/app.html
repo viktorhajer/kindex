@@ -6,6 +6,18 @@
       <app-logo />
       <app-search-bar />
       <div class="actions">
+        <button class="kx-icon-btn" type="button" title="Források" aria-label="Források" (click)="dialog.set({ kind: 'all-sources', query: '', type: '' })">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="16" rx="2" />
+            <circle cx="9" cy="10" r="2" />
+            <path d="M21 16l-5-5-9 9" />
+          </svg>
+        </button>
+        <button class="kx-icon-btn" type="button" title="Kedvencek" aria-label="Kedvencek" (click)="dialog.set({ kind: 'favorites' })">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9Z" />
+          </svg>
+        </button>
         <button class="kx-icon-btn" type="button" title="Exportálás" (click)="dataService.exportToFile()">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 3v12M7 10l5 5 5-5M4 19h16" />
@@ -23,11 +35,14 @@
       <app-person-sidebar animate.enter="kx-sidebar-in" animate.leave="kx-sidebar-out"
         [person]="person"
         (closed)="service.select(null)"
-        (edit)="dialog.set({ kind: 'edit', person })"
+        (edit)="factSaveError.set(''); dialog.set({ kind: 'edit', person })"
         (favoriteToggled)="service.toggleFavorite(person.id)"
         (remove)="dialog.set({ kind: 'delete', person })"
+        (addChild)="dialog.set({ kind: 'child', parentId: person.id })"
         (imageUploaded)="openImageUpload(person.id, $event)"
         (imageOpened)="dialog.set({ kind: 'image', personId: person.id, image: $event, url: null, fileName: '' })"
+        (documentCreated)="dialog.set({ kind: 'document', personId: person.id, document: null, error: '' })"
+        (documentOpened)="dialog.set({ kind: 'document', personId: person.id, document: $event, error: '' })"
       />
     }
     <app-family-tree animate.enter="kx-fade-in" (addParent)="openAddParent($event.childId)"
@@ -39,6 +54,19 @@
 @if (createDialog()) {
   <app-person-dialog animate.enter="kx-fade-in" animate.leave="kx-fade-out" title="Személy létrehozása" (saved)="save($event)" (cancelled)="dialog.set(null)" />
 }
+@if (favoritesDialog()) {
+  <app-favorites-dialog animate.enter="kx-fade-in" animate.leave="kx-fade-out"
+    (selected)="selectFavorite($event)" (closed)="closeDialog()"
+  />
+}
+@if (allSourcesDialog(); as d) {
+  <app-all-sources-dialog animate.enter="kx-fade-in" animate.leave="kx-fade-out"
+    [query]="d.query" [type]="d.type"
+    (queryChanged)="updateSourceFilters({ query: $event })"
+    (typeChanged)="updateSourceFilters({ type: $event })"
+    (imageOpened)="openListedImage($event, d)" (closed)="closeDialog()"
+  />
+}
 @if (parentDialog(); as d) {
   <app-person-dialog animate.enter="kx-fade-in" animate.leave="kx-fade-out"
     title="Szülő hozzáadása"
@@ -47,11 +75,20 @@
     (cancelled)="dialog.set(null)"
   />
 }
+@if (childDialog()) {
+  <app-person-dialog animate.enter="kx-fade-in" animate.leave="kx-fade-out"
+    title="Gyermek hozzáadása"
+    (saved)="save($event)"
+    (cancelled)="dialog.set(null)"
+  />
+}
 @if (editDialog(); as d) {
   <app-person-dialog animate.enter="kx-fade-in" animate.leave="kx-fade-out"
     title="Személy szerkesztése"
     [person]="d.person"
-    (saved)="save($event)"
+    [facts]="factService.forPerson(d.person.id)"
+    [saveError]="factSaveError()"
+    (editSaved)="savePersonEdit($event)"
     (cancelled)="dialog.set(null)"
   />
 }
@@ -61,10 +98,16 @@
     [image]="d.image"
     [imageUrl]="d.url"
     [initialFileName]="d.fileName"
-    [initialPersonIds]="d.returnTo ? [d.returnTo.persons[0].id, d.returnTo.persons[1].id] : null"
+    [initialPersonIds]="d.returnTo?.kind === 'sources' ? [d.returnTo!.persons[0].id, d.returnTo!.persons[1].id] : null"
     (saved)="saveImage($event)"
     (cancelled)="closeDialog()"
     (deleted)="requestImageDelete()"
+  />
+}
+@if (documentDialog(); as d) {
+  <app-document-dialog animate.enter="kx-fade-in" animate.leave="kx-fade-out"
+    [personId]="d.personId" [document]="d.document" [error]="d.error"
+    (saved)="saveDocument($event)" (deleted)="deleteDocument()" (cancelled)="closeDialog()"
   />
 }
 @if (sourcesDialog(); as d) {
@@ -95,7 +138,7 @@
   <app-confirm-dialog
     animate.enter="kx-fade-in"
     animate.leave="kx-fade-out"
-    title="Import hiba"
+    [title]="d.title ?? 'Import hiba'"
     [message]="d.text"
     confirmLabel="OK"
     [showCancel]="false"
@@ -106,7 +149,7 @@
 @if (deleteDialog(); as d) {
   <app-confirm-dialog animate.enter="kx-fade-in" animate.leave="kx-fade-out"
     title="Törlés megerősítése"
-    message="A(z) kijelölt elem törlésével az összes felmenője is törlődik, minden bejegyzéssel együtt. Biztosan törölni szeretnéd?"
+    [message]="service.replacementRoot(d.person.id) ? 'A személy és kapcsolódó bejegyzései törlődnek. Egyetlen szülője lesz az új legelső személy. Biztosan törölni szeretnéd?' : 'A(z) kijelölt elem törlésével az összes felmenője is törlődik, minden bejegyzéssel együtt. Biztosan törölni szeretnéd?'"
     (confirmed)="confirmDelete(d.person)"
     (cancelled)="dialog.set(null)"
   />

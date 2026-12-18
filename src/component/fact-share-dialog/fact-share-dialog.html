@@ -1,0 +1,25 @@
+<div class="kx-backdrop">
+  <div class="kx-dialog share-dialog" role="dialog" aria-modal="true" aria-labelledby="share-title">
+    <h2 id="share-title">Tény vagy esemény megosztása</h2>
+    <input class="search" type="search" placeholder="Gyorskeresés..." aria-label="Személyek keresése" [value]="query()" (input)="query.set($any($event.target).value)" autofocus />
+    <div class="people">
+      @for (person of people(); track person.id) {
+        <label class="person">
+          <input type="checkbox" [checked]="selected().has(person.id)" (change)="toggle(person.id, $any($event.target).checked)" />
+          <span class="name">{{ fullName(person) }}@if (relationships().get(person.id); as labels) { <span class="relationship">({{ labels.join(', ') }})</span> }</span>
+          <span class="years">{{ dateYear(person.birthDate) || '?' }} – {{ dateYear(person.deathDate) || '?' }}</span>
+        </label>
+      } @empty {
+        <p class="empty">Nincs megjeleníthető személy.</p>
+      }
+    </div>
+    <p class="note">A megosztás a személy szerkesztésének mentésekor lép életbe.</p>
+    <div class="footer">
+      @if (!expanded()) {
+        <button class="kx-btn expand" type="button" (click)="expanded.set(true)">Bővített keresés</button>
+      }
+      <button class="kx-btn" type="button" (click)="cancelled.emit()">Mégse</button>
+      <button class="kx-btn primary" type="button" (click)="save()">Mentés</button>
+    </div>
+  </div>
+</div>

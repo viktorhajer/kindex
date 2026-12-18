@@ -21,43 +21,130 @@
 
     <div class="row">
       <label>
-        <span>Születési év</span>
-        <input name="birthYear" inputmode="numeric" [ngModel]="birthYear()" (ngModelChange)="birthYear.set($event)" />
+        <span>Születés ideje</span>
+        <input name="birthDate" [ngModel]="birthDate()" (ngModelChange)="birthDate.set($event)" />
       </label>
       <label>
-        <span>Halálozási év</span>
-        <input name="deathYear" inputmode="numeric" [ngModel]="deathYear()" (ngModelChange)="deathYear.set($event)" />
+        <span>Elhalálozás ideje</span>
+        <input name="deathDate" [ngModel]="deathDate()" (ngModelChange)="updateDeathDate($event)" />
       </label>
     </div>
     @if (submitted() && yearError()) {
       <small class="error">{{ yearError() }}</small>
     }
 
-    <div class="field">
-      <span>Nem</span>
-      <div class="segmented">
-        <button
-          type="button"
-          [class.active]="gender() === 'male'"
-          [disabled]="!allowedGenders().includes('male')"
-          (click)="gender.set('male')"
-        >
-          Férfi
-        </button>
-        <button
-          type="button"
-          [class.active]="gender() === 'female'"
-          [disabled]="!allowedGenders().includes('female')"
-          (click)="gender.set('female')"
-        >
-          Nő
-        </button>
+    <div class="row">
+      <label>
+        <span>Születés helye</span>
+        <input name="birthPlace" [ngModel]="birthPlace()" (ngModelChange)="birthPlace.set($event)" />
+      </label>
+      <label>
+        <span>Elhalálozás helye</span>
+        <input name="deathPlace" [ngModel]="deathPlace()" (ngModelChange)="updateDeathPlace($event)" />
+      </label>
+    </div>
+
+    <div class="row">
+      <div class="field">
+        <span>Nem</span>
+        <div class="segmented">
+          <button
+            type="button"
+            [class.active]="gender() === 'male'"
+            [disabled]="!allowedGenders().includes('male')"
+            (click)="gender.set('male')"
+          >
+            Férfi
+          </button>
+          <button
+            type="button"
+            [class.active]="gender() === 'female'"
+            [disabled]="!allowedGenders().includes('female')"
+            (click)="gender.set('female')"
+          >
+            Nő
+          </button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span id="deceased-label">Elhunyt</span>
+        <div class="segmented" role="group" aria-labelledby="deceased-label">
+          <button type="button" [class.active]="deceased()" [attr.aria-pressed]="deceased()" (click)="deceased.set(true)">Igen</button>
+          <button type="button" [class.active]="!deceased()" [attr.aria-pressed]="!deceased()" (click)="deceased.set(false)">Nem</button>
+        </div>
       </div>
     </div>
 
+    @if (person()) {
+      <section class="facts" aria-labelledby="facts-heading">
+        <h3 id="facts-heading">Tények és események</h3>
+          <table>
+            <colgroup><col /><col class="fact-detail" /><col class="fact-detail" /><col class="fact-action" /></colgroup>
+            <thead>
+              <tr><th>Megnevezés *</th><th>Dátum</th><th>Hely</th><th><span class="visually-hidden">Műveletek</span></th></tr>
+            </thead>
+            <tbody>
+              @for (fact of draftFacts(); track fact.id; let i = $index) {
+                <tr>
+                  <td>
+                    <input [attr.aria-label]="'Megnevezés ' + (i + 1)" [ngModel]="fact.name" [ngModelOptions]="{standalone: true}" (ngModelChange)="updateFact(fact.id, 'name', $event)" />
+                    @if (submitted() && !fact.name.trim()) {
+                      <small class="error">Kötelező mező</small>
+                    }
+                  </td>
+                  <td><input [attr.aria-label]="'Dátum ' + (i + 1)" [ngModel]="fact.date ?? ''" [ngModelOptions]="{standalone: true}" (ngModelChange)="updateFact(fact.id, 'date', $event)" /></td>
+                  <td><input [attr.aria-label]="'Hely ' + (i + 1)" [ngModel]="fact.place ?? ''" [ngModelOptions]="{standalone: true}" (ngModelChange)="updateFact(fact.id, 'place', $event)" /></td>
+                  <td>
+                    <div class="fact-actions">
+                    <button class="fact-icon" type="button" [attr.aria-label]="'Tény megosztása ' + (i + 1)" title="Tény megosztása" (click)="sharingFact.set(fact)">
+                      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="8" r="4" />
+                        <path d="M4 21a8 8 0 0 1 16 0" />
+                      </svg>
+                    </button>
+                    <button class="fact-icon" type="button" [attr.aria-label]="'Tény törlése ' + (i + 1)" title="Tény törlése" (click)="requestRemoveFact(fact)">
+                      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6" />
+                      </svg>
+                    </button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+      </section>
+    }
+
+    @if (saveError()) {
+      <small class="error" role="alert">{{ saveError() }}</small>
+    }
     <div class="footer">
+      @if (person()) {
+        <button class="kx-btn add-fact" type="button" (click)="addFact()">Új tény létrehozása</button>
+      }
       <button class="kx-btn" type="button" (click)="cancelled.emit()">Mégse</button>
       <button class="kx-btn primary" type="submit">Mentés</button>
     </div>
+    @if (sharingFact(); as fact) {
+      @if (person(); as currentPerson) {
+        <app-fact-share-dialog [person]="currentPerson" [personIds]="fact.personIds"
+          (saved)="saveSharing($event)" (cancelled)="sharingFact.set(null)" />
+      }
+    }
+    @if (deletingFact(); as fact) {
+      <div class="kx-backdrop">
+        <div class="kx-dialog delete-confirmation" role="alertdialog" aria-modal="true" aria-labelledby="delete-fact-title" aria-describedby="delete-fact-message">
+          <h2 id="delete-fact-title">Tény törlése</h2>
+          <p id="delete-fact-message">A tény más személyekhez is hozzá van rendelve. Honnan szeretnéd törölni?</p>
+          <div class="footer">
+            <button class="kx-btn" type="button" (click)="deletingFact.set(null)">Mégse</button>
+            <button class="kx-btn" type="button" (click)="removeFact(fact, false)">Törlés az adott személytől</button>
+            <button class="kx-btn danger" type="button" (click)="removeFact(fact, true)">Törlés mindenhonnan</button>
+          </div>
+        </div>
+      </div>
+    }
   </form>
 </div>

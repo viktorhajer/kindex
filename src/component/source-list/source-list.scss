@@ -26,6 +26,7 @@
 
 .type-icon {
   flex: none;
+  transform: scale(0.8);
 }
 
 .text {
@@ -42,9 +43,13 @@
   font-size: 0.8rem;
 }
 
-.type, .details, .none {
+.type, .details, .people, .none {
   font-size: 12px;
   color: var(--kx-text-muted);
+}
+
+.people {
+  overflow-wrap: anywhere;
 }
 
 .details {

@@ -4,8 +4,11 @@ export interface Person {
   id: string;
   lastName: string;
   firstName: string;
-  birthYear?: number;
-  deathYear?: number;
+  birthDate?: string;
+  deathDate?: string;
+  birthPlace?: string;
+  deathPlace?: string;
+  deceased?: boolean;
   gender: Gender;
   fatherId?: string;
   motherId?: string;
@@ -14,13 +17,31 @@ export interface Person {
 
 export type PersonData = Omit<Person, 'id' | 'fatherId' | 'motherId' | 'favorite'>;
 
+export type StoredPerson = Person & { birthYear?: number; deathYear?: number };
+
+export function migratePerson(person: StoredPerson): Person {
+  const { birthYear, deathYear, ...rest } = person;
+  return {
+    ...rest,
+    birthDate: rest.birthDate ?? (birthYear === undefined ? undefined : String(birthYear).padStart(4, '0')),
+    deathDate: rest.deathDate ?? (deathYear === undefined ? undefined : String(deathYear).padStart(4, '0')),
+    deceased: rest.deceased ?? !!(rest.deathDate || rest.deathPlace || deathYear !== undefined),
+  };
+}
+
+export function dateYear(value: string | undefined): string | undefined {
+  return value !== undefined && /^\d{4}/.test(value) ? value.slice(0, 4) : undefined;
+}
+
 export function fullName(p: Person): string {
   return `${p.lastName} ${p.firstName}`;
 }
 
 export function lifeSpan(p: Person): string {
-  if (p.birthYear === undefined && p.deathYear === undefined) return '';
-  return `${p.birthYear ?? '?'} – ${p.deathYear ?? ''}`.trim();
+  const birth = dateYear(p.birthDate);
+  const death = dateYear(p.deathDate);
+  if (birth === undefined && death === undefined) return '';
+  return `${birth ?? '?'} – ${death ?? ''}`.trim();
 }
 
 export interface TreeNode {

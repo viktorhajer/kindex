@@ -73,6 +73,15 @@ app-start-screen {
   display: block;
 }
 
+.document-preview {
+  a { color: #0756a3; }
+  &.inverted a { color: var(--kx-accent); }
+  pre { overflow-x: auto; }
+  blockquote { margin-left: 0; padding-left: 12px; border-left: 3px solid var(--kx-border); }
+  table { border-collapse: collapse; }
+  th, td { padding: 4px 8px; border: 1px solid var(--kx-border); }
+}
+
 .kx-btn {
   transition:
     background-color 0.15s,
@@ -151,7 +160,7 @@ app-start-screen {
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
 }
 
-/* Animációk */
+/* Animï¿½ciï¿½k */
 @keyframes kx-fade-in {
   from { opacity: 0; }
   to { opacity: 1; }

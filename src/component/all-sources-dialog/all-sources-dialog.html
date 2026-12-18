@@ -1,0 +1,30 @@
+<div class="kx-backdrop">
+  <div class="kx-dialog all-sources-dialog" role="dialog" aria-modal="true" aria-labelledby="all-sources-title">
+    <h2 id="all-sources-title">Források</h2>
+    <div class="filters">
+      <div class="search">
+        <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <path d="M21 21l-4.3-4.3" />
+        </svg>
+        <input type="search" placeholder="Keresés..." aria-label="Keresés a források neveiben" [value]="query()" (input)="queryChanged.emit($any($event.target).value)" />
+      </div>
+      <select aria-label="Szűrés forrástípus szerint" (change)="typeChanged.emit($any($event.target).value)">
+        <option value="" [selected]="!type()">Minden típus</option>
+        @for (option of types; track option.value) {
+          <option [value]="option.value" [selected]="type() === option.value">{{ option.label }}</option>
+        }
+      </select>
+    </div>
+    <div class="list">
+      @if (filteredImages().length) {
+        <app-source-list [images]="filteredImages()" [showPeople]="true" (imageOpened)="imageOpened.emit($event)" />
+      } @else {
+        <p class="empty">{{ imageService.images().length ? 'Nincs találat.' : 'Nincs csatolt forrás.' }}</p>
+      }
+    </div>
+    <div class="footer">
+      <button class="kx-btn" type="button" (click)="closed.emit()">Bezárás</button>
+    </div>
+  </div>
+</div>

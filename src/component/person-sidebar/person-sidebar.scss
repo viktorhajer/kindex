@@ -12,6 +12,7 @@
   padding: 56px 22px 22px;
   background: var(--kx-surface);
   border-right: 1px solid var(--kx-border);
+  overflow-y: auto;
 }
 
 .head {
@@ -43,7 +44,7 @@
 .tools {
   display: flex;
   gap: 8px;
-  margin-top: 18px;
+  margin-top: 28px;
 }
 
 .icon.star.active {
@@ -66,9 +67,14 @@
     color 0.15s,
     border-color 0.15s;
 
-  &:hover {
+  &:hover:not(:disabled) {
     color: var(--kx-accent);
     border-color: var(--kx-accent);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
   }
 
   &.close {
@@ -87,10 +93,12 @@
   }
 }
 
-.images {
+.details,
+.images,
+.documents {
   margin-top: 24px;
 
-  h3 {
+  summary {
     margin: 0 0 10px;
     font-size: 13px;
     font-weight: 500;
@@ -98,5 +106,93 @@
     text-transform: uppercase;
     letter-spacing: 0.5px;
   }
+}
 
+.details summary,
+.images summary,
+.documents summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  list-style: none;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  &::before {
+    content: '›';
+    display: inline-block;
+    font-size: 18px;
+    line-height: 1;
+    transition: transform 0.15s;
+  }
+}
+
+.details[open] summary::before,
+.images[open] summary::before,
+.documents[open] summary::before {
+  transform: rotate(90deg);
+}
+
+.document {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin-bottom: 6px;
+  padding: 8px 10px;
+  text-align: left;
+  background: var(--kx-surface-2);
+  border: 1px solid var(--kx-border);
+  border-radius: 6px;
+  color: var(--kx-text);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+
+  svg { flex: none; transform: scale(0.8); }
+  span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  &:hover { border-color: var(--kx-accent); }
+}
+
+.empty-documents {
+  margin: 0;
+  font-size: 13px;
+  color: var(--kx-text-muted);
+}
+
+.details {
+  dl {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+  }
+
+  dl > div {
+    display: grid;
+    grid-template-columns: 90px minmax(0, 1fr);
+    column-gap: 10px;
+    row-gap: 2px;
+    align-items: baseline;
+  }
+
+  dt {
+    grid-row: span 2;
+    color: var(--kx-text-muted);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+
+  .place {
+    font-size: 12px;
+  }
 }

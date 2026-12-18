@@ -1,10 +1,10 @@
 import { Injectable, computed, signal } from '@angular/core';
-import { Gender, Person, PersonData, TreeNode } from '../models/person';
+import { Gender, Person, PersonData, StoredPerson, TreeNode, migratePerson } from '../models/person';
 
 const STORAGE_KEY = 'kindex.data';
 
 interface StoredData {
-  persons: Person[];
+  persons: StoredPerson[];
   rootId: string | null;
 }
 
@@ -96,9 +96,26 @@ export class PersonService {
     return parent;
   }
 
-  update(id: string, data: PersonData): void {
-    this.persons.update((list) => list.map((p) => (p.id === id ? { ...p, ...data } : p)));
+  addChild(parentId: string, data: PersonData): Person | null {
+    const parent = this.get(parentId);
+    if (!parent || this.rootId() !== parentId ||
+        this.persons().some((person) => person.fatherId === parentId || person.motherId === parentId)) return null;
+
+    const link = parent.gender === 'male' ? { fatherId: parent.id } : { motherId: parent.id };
+    const child: Person = { ...data, id: crypto.randomUUID(), ...link };
+    this.persons.update((list) => [...list, child]);
+    this.rootId.set(child.id);
+    this.expandedIds.update((ids) => new Set(ids).add(child.id));
+    this.reveal(child.id);
     this.save();
+    return child;
+  }
+
+  update(id: string, data: PersonData): void {
+    const persons = this.persons().map((p) => (p.id === id ? { ...p, ...data } : p));
+    if (!globalThis.localStorage) throw new Error('A helyi tárhely nem érhető el.');
+    globalThis.localStorage.setItem(STORAGE_KEY, JSON.stringify({ persons, rootId: this.rootId() } satisfies StoredData));
+    this.persons.set(persons);
   }
 
   toggleFavorite(id: string): void {
@@ -139,8 +156,15 @@ export class PersonService {
     return visit(this.rootId() ?? undefined, []);
   }
 
-  // Törli a személyt és az összes felmenőjét
+  replacementRoot(id: string): Person | undefined {
+    const person = this.get(id);
+    if (!person || id !== this.rootId() || !!person.fatherId === !!person.motherId) return undefined;
+    return this.get(person.fatherId || person.motherId);
+  }
+
+  // Törli a személyt és felmenőit, kivéve az egyetlen szülővel rendelkező gyökeret
   remove(id: string): void {
+    const replacement = this.replacementRoot(id);
     const doomed = new Set<string>();
     const collect = (pid: string | undefined) => {
       const p = this.get(pid);
@@ -149,7 +173,8 @@ export class PersonService {
       collect(p.fatherId);
       collect(p.motherId);
     };
-    collect(id);
+    if (replacement) doomed.add(id);
+    else collect(id);
 
     const remaining = this.persons()
       .filter((p) => !doomed.has(p.id))
@@ -160,9 +185,11 @@ export class PersonService {
       }));
     this.persons.set(remaining);
     const rootId = this.rootId();
-    if (rootId && doomed.has(rootId)) this.rootId.set(null);
+    if (rootId && doomed.has(rootId)) this.rootId.set(replacement?.id ?? null);
     const selectedId = this.selectedId();
     if (selectedId && doomed.has(selectedId)) this.selectedId.set(null);
+    const focusRequest = this.focusRequest();
+    if (focusRequest && doomed.has(focusRequest.id)) this.focusRequest.set(null);
     this.expandedIds.update((s) => new Set([...s].filter((x) => !doomed.has(x))));
     this.save();
   }
@@ -189,8 +216,10 @@ export class PersonService {
       const raw = globalThis.localStorage?.getItem(STORAGE_KEY);
       if (!raw) return;
       const data = JSON.parse(raw) as StoredData;
-      this.persons.set(data.persons ?? []);
+      const persons = data.persons ?? [];
+      this.persons.set(persons.map(migratePerson));
       this.rootId.set(data.rootId ?? null);
+      if (persons.some((p) => 'birthYear' in p || 'deathYear' in p || p.deceased === undefined)) this.save();
     } catch {
       // sérült adat esetén üres állapotból indulunk
     }

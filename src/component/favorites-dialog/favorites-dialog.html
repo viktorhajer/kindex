@@ -1,0 +1,25 @@
+<div class="kx-backdrop">
+  <div class="kx-dialog favorites-dialog" role="dialog" aria-modal="true" aria-labelledby="favorites-title">
+    <h2 id="favorites-title">Kedvencek</h2>
+    <div class="search">
+      <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="7" />
+        <path d="M21 21l-4.3-4.3" />
+      </svg>
+      <input type="search" placeholder="Keresés..." aria-label="Keresés a kedvencek neveiben" [value]="query()" (input)="query.set($any($event.target).value)" />
+    </div>
+    <div class="list">
+      @for (person of favorites(); track person.id) {
+        <button class="favorite" type="button" (click)="selected.emit(person.id)">
+          <span class="name">{{ fullName(person) }}</span>
+          <span class="date">{{ person.birthDate || '?' }} – {{ person.deathDate || '?' }}</span>
+        </button>
+      } @empty {
+        <p class="empty">{{ hasFavorites() ? 'Nincs találat.' : 'Nincsenek kedvencnek jelölt személyek.' }}</p>
+      }
+    </div>
+    <div class="footer">
+      <button class="kx-btn" type="button" (click)="closed.emit()">Bezárás</button>
+    </div>
+  </div>
+</div>

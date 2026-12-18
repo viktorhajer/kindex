@@ -41,6 +41,9 @@
         @if (img.location || img.date) {
           <span class="details">{{ img.location }}{{ img.location && img.date ? ', ' : '' }}{{ img.date }}</span>
         }
+        @if (showPeople()) {
+          <span class="people">Kapcsolódó személyek: {{ linkedPeople(img) || '–' }}</span>
+        }
       </span>
     </button>
   </div>

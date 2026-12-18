@@ -52,7 +52,7 @@ export class FamilyTree {
     const name = fullName(person);
     const ctx = this.measureCtx;
     if (!ctx) return name;
-    const maxWidth = CARD_WIDTH - 48 - 34;
+    const maxWidth = CARD_WIDTH - 50 - 34;
     ctx.font = '600 14px system-ui, sans-serif';
     if (ctx.measureText(name).width <= maxWidth) return name;
     let text = name;
