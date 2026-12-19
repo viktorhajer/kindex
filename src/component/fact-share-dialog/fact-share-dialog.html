@@ -7,9 +7,7 @@
         <label class="person">
           <input type="checkbox" [checked]="selected().has(person.id)" (change)="toggle(person.id, $any($event.target).checked)" />
           <span class="name">{{ fullName(person) }}@if (relationships().get(person.id); as labels) { <span class="relationship">({{ labels.join(', ') }})</span> }</span>
-          @if (lifeSpanWithDeceased(person); as dates) {
-            <span class="years">{{ dates }}</span>
-          }
+          <span class="years" appPersonDates [person]="person"></span>
         </label>
       } @empty {
         <p class="empty">Nincs megjeleníthető személy.</p>

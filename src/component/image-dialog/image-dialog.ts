@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Person, fullName, lifeSpanWithDeceased } from '../../models/person';
 import { IMAGE_TYPES, ImageMark, ImageType, SourceImage, SourceImageData } from '../../models/source-image';
 import { PersonService } from '../../services/person.service';
+import { PersonDates } from '../person-dates/person-dates';
 
 type Tool = 'hand' | 'mark';
 
@@ -13,7 +14,7 @@ const FOCUS_DURATION = 500;
 
 @Component({
   selector: 'app-image-dialog',
-  imports: [FormsModule],
+  imports: [FormsModule, PersonDates],
   templateUrl: './image-dialog.html',
   styleUrl: './image-dialog.scss',
 })

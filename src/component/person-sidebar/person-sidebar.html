@@ -4,7 +4,7 @@
     <svg app-avatar class="pictogram" [gender]="person().gender" width="56" height="56"></svg>
     <div>
       <div class="name">{{ fullName(person()) }}</div>
-      <div class="years">{{ lifeSpanWithDeceased(person()) }}</div>
+      <div class="years" appPersonDates [person]="person()"></div>
       <div class="generation">{{ generation() }}. generáció</div>
     </div>
   </div>

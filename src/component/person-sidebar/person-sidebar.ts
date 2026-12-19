@@ -1,5 +1,5 @@
 import { Component, computed, inject, input, output, signal } from '@angular/core';
-import { Person, fullName, lifeSpanWithDeceased } from '../../models/person';
+import { Person, fullName } from '../../models/person';
 import { SourceImage } from '../../models/source-image';
 import { Document } from '../../models/document';
 import { dateSortKey, formatFullDate, isDefinitelyBefore } from '../../models/date';
@@ -9,10 +9,11 @@ import { ImageService } from '../../services/image.service';
 import { PersonService } from '../../services/person.service';
 import { Avatar } from '../avatar/avatar';
 import { SourceList } from '../source-list/source-list';
+import { PersonDates } from '../person-dates/person-dates';
 
 @Component({
   selector: 'app-person-sidebar',
-  imports: [Avatar, SourceList],
+  imports: [Avatar, SourceList, PersonDates],
   templateUrl: './person-sidebar.html',
   styleUrl: './person-sidebar.scss',
 })
@@ -57,6 +58,13 @@ export class PersonSidebar {
         key: `child-birth:${child.id}`, name: 'Gyermek születése', date: child.birthDate,
         place: child.birthPlace, deceased: false,
       })),
+      ...children.filter((child) => child.deathDate?.trim() &&
+        (person.deathDate
+          ? isDefinitelyBefore(child.deathDate, person.deathDate)
+          : !person.deceased && !person.deathPlace)).map((child) => ({
+        key: `child-death:${child.id}`, name: 'Gyermek halála', date: child.deathDate,
+        place: child.deathPlace, deceased: false,
+      })),
       ...partners.filter((partner) => partner.deathDate?.trim() &&
         (person.deathDate
           ? isDefinitelyBefore(partner.deathDate, person.deathDate)
@@ -87,7 +95,6 @@ export class PersonSidebar {
     !this.personService.persons().some((p) => p.fatherId === this.person().id || p.motherId === this.person().id),
   );
   protected readonly fullName = fullName;
-  protected readonly lifeSpanWithDeceased = lifeSpanWithDeceased;
   protected readonly formatFullDate = formatFullDate;
   protected onFileChosen(event: Event): void {
     const input = event.target as HTMLInputElement;

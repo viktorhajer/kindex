@@ -1,11 +1,13 @@
 import { Component, computed, inject, input, output, signal } from '@angular/core';
-import { Person, fullName, lifeSpanWithDeceased } from '../../models/person';
+import { Person, fullName } from '../../models/person';
 import { PersonService } from '../../services/person.service';
+import { PersonDates } from '../person-dates/person-dates';
 
 const nameCollator = new Intl.Collator('hu');
 
 @Component({
   selector: 'app-fact-share-dialog',
+  imports: [PersonDates],
   templateUrl: './fact-share-dialog.html',
   styleUrl: './fact-share-dialog.scss',
 })
@@ -21,7 +23,6 @@ export class FactShareDialog {
   protected readonly expanded = signal(false);
   protected readonly selected = signal<ReadonlySet<string>>(new Set());
   protected readonly fullName = fullName;
-  protected readonly lifeSpanWithDeceased = lifeSpanWithDeceased;
   protected readonly relationships = computed(() => {
     const person = this.person();
     const relationships = new Map<string, string[]>();

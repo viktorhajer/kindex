@@ -5,10 +5,11 @@ import { Person, fullName, lifeSpanWithDeceased } from '../../models/person';
 import { PersonService } from '../../services/person.service';
 import { DocumentPdfService } from '../../services/document-pdf.service';
 import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
+import { PersonDates } from '../person-dates/person-dates';
 
 @Component({
   selector: 'app-document-dialog',
-  imports: [FormsModule, ConfirmDialog],
+  imports: [FormsModule, ConfirmDialog, PersonDates],
   templateUrl: './document-dialog.html',
   styleUrl: './document-dialog.scss',
 })

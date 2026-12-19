@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { Person, fullName, lifeSpan } from '../../models/person';
+import { Person, fullName } from '../../models/person';
 import { PersonService } from '../../services/person.service';
+import { PersonDates } from '../person-dates/person-dates';
 
 const MAX_RESULTS = 8;
 
@@ -12,6 +13,7 @@ const normalize = (s: string) =>
 
 @Component({
   selector: 'app-search-bar',
+  imports: [PersonDates],
   templateUrl: './search-bar.html',
   styleUrl: './search-bar.scss',
 })
@@ -34,10 +36,7 @@ export class SearchBar {
       .slice(0, MAX_RESULTS);
   });
 
-  protected label(p: Person): string {
-    const span = lifeSpan(p);
-    return span ? `${fullName(p)} (${span})` : fullName(p);
-  }
+  protected readonly fullName = fullName;
 
   protected onInput(value: string): void {
     this.query.set(value);

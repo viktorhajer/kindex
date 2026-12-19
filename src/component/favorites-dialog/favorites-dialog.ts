@@ -1,11 +1,13 @@
 import { Component, computed, inject, output, signal } from '@angular/core';
-import { fullName, lifeSpanWithDeceased } from '../../models/person';
+import { fullName } from '../../models/person';
 import { PersonService } from '../../services/person.service';
+import { PersonDates } from '../person-dates/person-dates';
 
 const nameCollator = new Intl.Collator('hu');
 
 @Component({
   selector: 'app-favorites-dialog',
+  imports: [PersonDates],
   templateUrl: './favorites-dialog.html',
   styleUrl: './favorites-dialog.scss',
 })
@@ -17,7 +19,6 @@ export class FavoritesDialog {
 
   protected readonly query = signal('');
   protected readonly fullName = fullName;
-  protected readonly lifeSpanWithDeceased = lifeSpanWithDeceased;
   protected readonly favorites = computed(() => {
     const query = this.query().trim().toLocaleLowerCase('hu');
     return this.service.persons()

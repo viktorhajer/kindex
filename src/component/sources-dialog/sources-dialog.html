@@ -2,8 +2,8 @@
   <div class="kx-dialog sources-dialog" role="dialog" aria-modal="true" aria-labelledby="sources-title">
     <h2 id="sources-title">Források</h2>
     <div class="people">
-      <div>{{ fullName(first()) }}{{ lifeSpan(first()) ? ' (' + lifeSpan(first()) + ')' : '' }}</div>
-      <div>{{ fullName(second()) }}{{ lifeSpan(second()) ? ' (' + lifeSpan(second()) + ')' : '' }}</div>
+      <div>{{ fullName(first()) }}<span appPersonDates [person]="first()" [parenthesized]="true"></span></div>
+      <div>{{ fullName(second()) }}<span appPersonDates [person]="second()" [parenthesized]="true"></span></div>
     </div>
     <div class="list">
       <app-source-list [images]="images()" (imageOpened)="imageOpened.emit($event)" />

@@ -17,7 +17,7 @@
     <ul class="results" animate.enter="kx-fade-in">
       @for (p of results(); track p.id; let i = $index) {
         <li [class.active]="i === active()" (mousedown)="choose(p); $event.preventDefault()" (mouseenter)="active.set(i)">
-          {{ label(p) }}
+          {{ fullName(p) }}<span appPersonDates [person]="p" [parenthesized]="true"></span>
         </li>
       } @empty {
         <li class="none">Nincs találat</li>

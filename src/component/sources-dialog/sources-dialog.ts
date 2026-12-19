@@ -1,12 +1,13 @@
 import { Component, computed, inject, input, output } from '@angular/core';
-import { Person, fullName, lifeSpan } from '../../models/person';
+import { Person, fullName } from '../../models/person';
 import { SourceImage } from '../../models/source-image';
 import { ImageService } from '../../services/image.service';
 import { SourceList } from '../source-list/source-list';
+import { PersonDates } from '../person-dates/person-dates';
 
 @Component({
   selector: 'app-sources-dialog',
-  imports: [SourceList],
+  imports: [SourceList, PersonDates],
   templateUrl: './sources-dialog.html',
   styleUrl: './sources-dialog.scss',
 })
@@ -18,7 +19,6 @@ export class SourcesDialog {
   readonly imageUploaded = output<File>();
   readonly closed = output<void>();
   protected readonly fullName = fullName;
-  protected readonly lifeSpan = lifeSpan;
   protected readonly images = computed(() =>
     this.imageService.images().filter((image) =>
       image.personIds.includes(this.first().id) && image.personIds.includes(this.second().id),

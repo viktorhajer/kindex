@@ -12,9 +12,7 @@
       @for (person of favorites(); track person.id) {
         <button class="favorite" type="button" (click)="selected.emit(person.id)">
           <span class="name">{{ fullName(person) }}</span>
-          @if (lifeSpanWithDeceased(person); as dates) {
-            <span class="date">{{ dates }}</span>
-          }
+          <span class="date" appPersonDates [person]="person"></span>
         </button>
       } @empty {
         <p class="empty">{{ hasFavorites() ? 'Nincs találat.' : 'Nincsenek kedvencnek jelölt személyek.' }}</p>
