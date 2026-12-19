@@ -2,11 +2,13 @@ import { Component, computed, inject, input, output, signal } from '@angular/cor
 import { Person, fullName } from '../../models/person';
 import { SourceImage } from '../../models/source-image';
 import { Document } from '../../models/document';
+import { Media } from '../../models/media';
 import { dateSortKey, formatFullDate, isDefinitelyBefore } from '../../models/date';
 import { DocumentService } from '../../services/document.service';
 import { FactService } from '../../services/fact.service';
 import { ImageService } from '../../services/image.service';
 import { PersonService } from '../../services/person.service';
+import { MediaService } from '../../services/media.service';
 import { Avatar } from '../avatar/avatar';
 import { SourceList } from '../source-list/source-list';
 import { PersonDates } from '../person-dates/person-dates';
@@ -22,6 +24,7 @@ export class PersonSidebar {
   private readonly personService = inject(PersonService);
   private readonly documentService = inject(DocumentService);
   private readonly factService = inject(FactService);
+  private readonly mediaService = inject(MediaService);
 
   readonly person = input.required<Person>();
   readonly closed = output<void>();
@@ -33,10 +36,13 @@ export class PersonSidebar {
   readonly imageOpened = output<SourceImage>();
   readonly documentCreated = output<void>();
   readonly documentOpened = output<Document>();
+  readonly mediaUploaded = output<File>();
+  readonly mediaOpened = output<Media>();
 
   protected readonly generation = computed(() => this.personService.generations().get(this.person().id));
   protected readonly images = computed(() => this.imageService.forPerson(this.person().id));
   protected readonly documents = computed(() => this.documentService.forPerson(this.person().id));
+  protected readonly media = computed(() => this.mediaService.forPerson(this.person().id));
   protected readonly details = computed(() => {
     const person = this.person();
     const people = this.personService.persons();
@@ -100,6 +106,13 @@ export class PersonSidebar {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     if (file) this.imageUploaded.emit(file);
+    input.value = '';
+  }
+
+  protected onMediaChosen(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (file) this.mediaUploaded.emit(file);
     input.value = '';
   }
 }

@@ -4,11 +4,10 @@ import { Person, fullName, lifeSpanWithDeceased } from '../../models/person';
 import { IMAGE_TYPES, ImageMark, ImageType, SourceImage, SourceImageData } from '../../models/source-image';
 import { PersonService } from '../../services/person.service';
 import { PersonDates } from '../person-dates/person-dates';
+import { fitImage, zoomImage, MIN_IMAGE_SCALE, MAX_IMAGE_SCALE } from '../image-view-transform';
 
 type Tool = 'hand' | 'mark';
 
-const MIN_SCALE = 0.05;
-const MAX_SCALE = 20;
 const MIN_MARK_SIZE = 0.003;
 const FOCUS_DURATION = 500;
 
@@ -131,10 +130,10 @@ export class ImageDialog {
     if (focusedId && this.focusMarks(focusedId)) return;
     const box = this.viewer()?.nativeElement;
     if (!box) return;
-    const k = Math.min(box.clientWidth / img.naturalWidth, box.clientHeight / img.naturalHeight, 1) * 0.95;
-    this.scale.set(k);
-    this.tx.set((box.clientWidth - img.naturalWidth * k) / 2);
-    this.ty.set((box.clientHeight - img.naturalHeight * k) / 2);
+    const view = fitImage({ width: box.clientWidth, height: box.clientHeight }, { width: img.naturalWidth, height: img.naturalHeight });
+    this.scale.set(view.scale);
+    this.tx.set(view.x);
+    this.ty.set(view.y);
   }
 
   protected onWheel(event: WheelEvent): void {
@@ -143,11 +142,10 @@ export class ImageDialog {
     const rect = this.viewer()!.nativeElement.getBoundingClientRect();
     const cx = event.clientX - rect.left;
     const cy = event.clientY - rect.top;
-    const k = this.scale();
-    const next = Math.min(MAX_SCALE, Math.max(MIN_SCALE, k * Math.exp(-event.deltaY * 0.0015)));
-    this.tx.set(cx - ((cx - this.tx()) * next) / k);
-    this.ty.set(cy - ((cy - this.ty()) * next) / k);
-    this.scale.set(next);
+    const view = zoomImage({ x: this.tx(), y: this.ty(), scale: this.scale() }, { x: cx, y: cy }, event.deltaY);
+    this.tx.set(view.x);
+    this.ty.set(view.y);
+    this.scale.set(view.scale);
   }
 
   protected onPointerDown(event: PointerEvent): void {
@@ -271,7 +269,7 @@ export class ImageDialog {
     const right = Math.max(...marks.map((mark) => mark.x + mark.width)) * size.w;
     const top = Math.min(...marks.map((mark) => mark.y)) * size.h;
     const bottom = Math.max(...marks.map((mark) => mark.y + mark.height)) * size.h;
-    const k = Math.min(MAX_SCALE, Math.max(MIN_SCALE, Math.min(
+    const k = Math.min(MAX_IMAGE_SCALE, Math.max(MIN_IMAGE_SCALE, Math.min(
       box.clientWidth * 0.8 / (right - left),
       box.clientHeight * 0.8 / (bottom - top),
     )));

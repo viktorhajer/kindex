@@ -38,13 +38,14 @@
         <path d="M6 3h8l5 5v13H6zM14 3v5h5" />
       </svg>
     </button>
-    <button class="icon" type="button" title="Kép" aria-label="Kép" disabled>
+    <button class="icon" type="button" title="Média feltöltése" aria-label="Média feltöltése" (click)="mediaFile.click()">
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <rect x="3" y="4" width="18" height="16" rx="2" />
         <circle cx="9" cy="10" r="2" />
         <path d="M21 16l-5-5-9 9" />
       </svg>
     </button>
+    <input #mediaFile type="file" accept=".ogg,.wav,.mp3,.mp4,.m4v,.webm,.jpg,.png,.webp" aria-label="Médiafájl kiválasztása" hidden (change)="onMediaChosen($event)" />
     <button class="icon" type="button" title="Törlés" (click)="remove.emit()">
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M3 6h18" />
@@ -97,6 +98,14 @@
       </button>
     } @empty {
       <p class="empty-documents">Nincs csatolt dokumentum.</p>
+    }
+  </details>
+  <details class="media" open>
+    <summary>Médiák ({{ media().length }})</summary>
+    @for (item of media(); track item.id) {
+      <button class="document" type="button" (click)="mediaOpened.emit(item)">{{ item.name }}</button>
+    } @empty {
+      <p class="empty-documents">Nincs csatolt média.</p>
     }
   </details>
 </aside>

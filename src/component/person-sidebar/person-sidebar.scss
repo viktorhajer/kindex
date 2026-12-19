@@ -95,7 +95,8 @@
 
 .details,
 .images,
-.documents {
+.documents,
+.media {
   margin-top: 24px;
 
   summary {
@@ -110,7 +111,8 @@
 
 .details summary,
 .images summary,
-.documents summary {
+.documents summary,
+.media summary {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -132,7 +134,8 @@
 
 .details[open] summary::before,
 .images[open] summary::before,
-.documents[open] summary::before {
+.documents[open] summary::before,
+.media[open] summary::before {
   transform: rotate(90deg);
 }
 

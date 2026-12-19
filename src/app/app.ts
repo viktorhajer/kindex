@@ -6,6 +6,7 @@ import { FamilyTree } from '../component/family-tree/family-tree';
 import { FavoritesDialog } from '../component/favorites-dialog/favorites-dialog';
 import { DocumentDialog } from '../component/document-dialog/document-dialog';
 import { ImageDialog } from '../component/image-dialog/image-dialog';
+import { MediaDialog } from '../component/media-dialog/media-dialog';
 import { Logo } from '../component/logo/logo';
 import { PersonDialog } from '../component/person-dialog/person-dialog';
 import { PersonSidebar } from '../component/person-sidebar/person-sidebar';
@@ -21,6 +22,8 @@ import { PersonService } from '../services/person.service';
 import { DocumentService } from '../services/document.service';
 import { FactService } from '../services/fact.service';
 import { Fact } from '../models/fact';
+import { Media, MediaData, mediaFormatForFile } from '../models/media';
+import { MediaService } from '../services/media.service';
 
 type SourcesState = { kind: 'sources'; persons: [Person, Person] };
 type AllSourcesState = { kind: 'all-sources'; query: string; type: string };
@@ -40,12 +43,13 @@ type DialogState =
   | AllDocumentsState
   | { kind: 'image'; personId: string; image: SourceImage | null; url: string | null; fileName: string; returnTo?: SourceListState }
   | { kind: 'image-delete'; image: SourceImage; returnTo?: SourceListState }
+  | { kind: 'media'; personId: string; media: Media | null; file: File | null; error: string; saving: boolean }
   | { kind: 'clear' }
   | { kind: 'message'; text: string; title?: string };
 
 @Component({
   selector: 'app-root',
-  imports: [StartScreen, FamilyTree, FavoritesDialog, AllSourcesDialog, AllDocumentsDialog, PersonSidebar, PersonDialog, ConfirmDialog, ImageDialog, DocumentDialog, SearchBar, Logo, SourcesDialog],
+  imports: [StartScreen, FamilyTree, FavoritesDialog, AllSourcesDialog, AllDocumentsDialog, PersonSidebar, PersonDialog, ConfirmDialog, ImageDialog, MediaDialog, DocumentDialog, SearchBar, Logo, SourcesDialog],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
@@ -55,8 +59,16 @@ export class App {
   protected readonly dataService = inject(DataService);
   protected readonly documentService = inject(DocumentService);
   protected readonly factService = inject(FactService);
+  protected readonly mediaService = inject(MediaService);
   protected readonly factSaveError = signal('');
   protected readonly dialog = signal<DialogState | null>(null);
+
+  constructor() {
+    void this.mediaService.ready.catch((error) => {
+      console.error('A médiatár betöltése nem sikerült.', error);
+      this.dialog.set({ kind: 'message', title: 'Médiatár hiba', text: 'A médiatár betöltése nem sikerült.' });
+    });
+  }
 
   protected readonly clearDialog = computed(() => this.dialog()?.kind === 'clear');
   protected readonly favoritesDialog = computed(() => this.dialog()?.kind === 'favorites');
@@ -81,9 +93,23 @@ export class App {
     }
   }
 
-  protected clearAll(): void {
-    this.dataService.clearAll();
-    this.closeDialog();
+  protected async clearAll(): Promise<void> {
+    try {
+      await this.dataService.clearAll();
+      this.closeDialog();
+    } catch (error) {
+      console.error('Az adatok törlése nem sikerült.', error);
+      this.dialog.set({ kind: 'message', title: 'Törlési hiba', text: 'Az adatok törlése nem sikerült.' });
+    }
+  }
+
+  protected async exportData(): Promise<void> {
+    try {
+      await this.dataService.exportToFile();
+    } catch (error) {
+      console.error('Az exportálás nem sikerült.', error);
+      this.dialog.set({ kind: 'message', title: 'Export hiba', text: 'Az exportálás nem sikerült.' });
+    }
   }
 
   protected selectFavorite(id: string): void {
@@ -116,6 +142,10 @@ export class App {
   protected readonly documentDialog = computed(() => {
     const d = this.dialog();
     return d?.kind === 'document' ? d : null;
+  });
+  protected readonly mediaDialog = computed(() => {
+    const d = this.dialog();
+    return d?.kind === 'media' ? d : null;
   });
   protected readonly imageDeleteDialog = computed(() => {
     const d = this.dialog();
@@ -188,6 +218,44 @@ export class App {
   protected openImageUpload(personId: string, file: File): void {
     this.closeDialog();
     this.dialog.set({ kind: 'image', personId, image: null, url: URL.createObjectURL(file), fileName: file.name });
+  }
+
+  protected openMediaUpload(personId: string, file: File): void {
+    const format = mediaFormatForFile(file.name);
+    if (!format) {
+      this.dialog.set({ kind: 'message', title: 'Média feltöltése', text: 'A kiválasztott fájltípus nem támogatott.' });
+      return;
+    }
+    const mediaFile = new File([file], file.name, { type: format.mime, lastModified: file.lastModified });
+    this.dialog.set({ kind: 'media', personId, media: null, file: mediaFile, error: '', saving: false });
+  }
+
+  protected async saveMedia(data: MediaData): Promise<void> {
+    const d = this.dialog();
+    if (d?.kind !== 'media' || d.saving) return;
+    this.dialog.set({ ...d, error: '', saving: true });
+    try {
+      if (d.media) await this.mediaService.update(d.media.id, data);
+      else if (d.file) await this.mediaService.add(data, d.file);
+      else throw new Error('A médiafájl hiányzik.');
+      this.closeDialog();
+    } catch (error) {
+      console.error('A média mentése nem sikerült.', error);
+      this.dialog.set({ ...d, error: 'A média mentése nem sikerült. Ellenőrizd a tárhelyet.', saving: false });
+    }
+  }
+
+  protected async deleteMedia(): Promise<void> {
+    const d = this.dialog();
+    if (d?.kind !== 'media' || !d.media || d.saving) return;
+    this.dialog.set({ ...d, error: '', saving: true });
+    try {
+      await this.mediaService.remove(d.media.id);
+      this.closeDialog();
+    } catch (error) {
+      console.error('A média törlése nem sikerült.', error);
+      this.dialog.set({ ...d, error: 'A média törlése nem sikerült.', saving: false });
+    }
   }
 
   protected openSharedImage(image: SourceImage, sources: SourcesState): void {
@@ -267,8 +335,18 @@ export class App {
     this.dialog.set(d?.kind === 'image' || d?.kind === 'image-delete' || d?.kind === 'document' ? d.returnTo ?? null : null);
   }
 
-  protected confirmDelete(person: Person): void {
+  protected async confirmDelete(person: Person): Promise<void> {
     this.service.remove(person.id);
-    this.dialog.set(null);
+    try {
+      await this.mediaService.ready;
+      const ids = new Set(this.service.persons().map((p) => p.id));
+      await this.mediaService.replaceAll(this.mediaService.media()
+        .map((item) => ({ ...item, personIds: item.personIds.filter((id) => ids.has(id)) }))
+        .filter((item) => item.personIds.length));
+      this.dialog.set(null);
+    } catch (error) {
+      console.error('A médiakapcsolatok törlése nem sikerült.', error);
+      this.dialog.set({ kind: 'message', title: 'Törlési hiba', text: 'A személy törlődött, de a médiakapcsolatok tisztítása nem sikerült.' });
+    }
   }
 }

@@ -1,0 +1,70 @@
+<div class="kx-backdrop">
+  <form class="kx-dialog media-dialog" role="dialog" aria-modal="true" aria-labelledby="media-title" (ngSubmit)="save()" novalidate>
+    <div #viewer class="viewer" [class.image-viewer]="type() === 'image'"
+      (wheel)="onWheel($event, viewer)" (pointerdown)="onPointerDown($event)"
+      (pointermove)="onPointerMove($event)" (pointerup)="onPointerEnd($event)"
+      (pointercancel)="onPointerEnd($event)" (lostpointercapture)="onPointerEnd($event)">
+      @switch (type()) {
+        @case ('image') {
+          <div class="image-world" [style.transform]="'translate(' + imageTransform().x + 'px,' + imageTransform().y + 'px) scale(' + imageTransform().scale + ')'">
+            <img [src]="url()" [alt]="name() || fileName()" draggable="false" [class.loaded]="imageLoaded()"
+              (load)="onImageLoad($any($event.target), viewer)" (error)="imageLoadError.set(true)" />
+          </div>
+          @if (imageLoadError()) { <p class="image-error" role="alert">A kép betöltése nem sikerült.</p> }
+        }
+        @case ('audio') { <audio [src]="url()" controls></audio> }
+        @case ('video') { <video [src]="url()" controls></video> }
+      }
+    </div>
+    <div class="meta">
+      <h2 id="media-title">Média adatai</h2>
+      <label>
+        <span>Megnevezés *</span>
+        <input name="name" required [ngModel]="name()" (ngModelChange)="name.set($event)" />
+        @if (submitted() && !name().trim()) { <small class="error">Kötelező mező</small> }
+      </label>
+      <label>
+        <span>Fájlnév</span>
+        <input name="fileName" [value]="fileName()" disabled />
+        @if (submitted() && !fileName().trim()) { <small class="error">Kötelező mező</small> }
+      </label>
+      <div class="media-details">
+        <label><span>Média típus</span><input [value]="typeLabel()" disabled /></label>
+        <label><span>Fájlméret</span><input [value]="formattedSize()" disabled /></label>
+      </div>
+      <label><span>Leírás</span><textarea name="description" rows="2" [ngModel]="description()" (ngModelChange)="description.set($event)"></textarea></label>
+      <label><span>Jegyzet</span><textarea name="note" rows="2" [ngModel]="note()" (ngModelChange)="note.set($event)"></textarea></label>
+      <div class="persons">
+        <label for="media-person">Személyek</label>
+        <select #personSelect id="media-person" (change)="addPerson(personSelect)">
+          <option value="">Személy hozzáadása…</option>
+          @for (person of availablePersons(); track person.id) {
+            <option [value]="person.id">{{ fullName(person) }}{{ lifeSpan(person) ? ' (' + lifeSpan(person) + ')' : '' }}</option>
+          }
+        </select>
+        <ul>
+          @for (person of linkedPersons(); track person.id) {
+            <li>
+              <span>{{ fullName(person) }}<span appPersonDates [person]="person" [parenthesized]="true"></span></span>
+              <button type="button" [attr.aria-label]="fullName(person) + ' eltávolítása'" title="Eltávolítás" (click)="removePerson(person.id)">✕</button>
+            </li>
+          }
+        </ul>
+        @if (submitted() && !personIds().length) { <small class="error">Legalább egy személyt ki kell választani</small> }
+      </div>
+      @if (error()) { <small class="error" role="alert">{{ error() }}</small> }
+      <div class="footer">
+        @if (media()) { <button class="kx-btn danger" type="button" [disabled]="saving()" (click)="confirmDelete.set(true)">Törlés</button> }
+        <span class="spacer"></span>
+        <button class="kx-btn" type="button" [disabled]="saving()" (click)="cancelled.emit()">Bezárás</button>
+        <button class="kx-btn primary" type="submit" [disabled]="saving()">Mentés</button>
+      </div>
+    </div>
+  </form>
+</div>
+@if (confirmDelete()) {
+  <div class="media-confirm">
+    <app-confirm-dialog title="Média törlése" message="A média és az összes személyhez tartozó kapcsolata is törlődik. Biztosan törölni szeretnéd?"
+      (confirmed)="confirmDelete.set(false); deleted.emit()" (cancelled)="confirmDelete.set(false)" />
+  </div>
+}
