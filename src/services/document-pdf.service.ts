@@ -21,6 +21,11 @@ export class DocumentPdfService {
       element.removeAttribute('style');
       element.removeAttribute('color');
       element.removeAttribute('bgcolor');
+      // A html-to-pdfmake az align attribútumot nem ismeri, csak a text-align stílust
+      const align = element.getAttribute('align')?.toLowerCase();
+      if (align && ['left', 'center', 'right', 'justify'].includes(align)) {
+        element.setAttribute('style', `text-align: ${align}`);
+      }
       if (element.tagName === 'A' && element.getAttribute('href')?.startsWith('#')) {
         element.removeAttribute('href');
       }
@@ -33,7 +38,7 @@ export class DocumentPdfService {
 
     const content = converterModule.default(parsed.body.innerHTML, {
       window,
-      defaultStyles: { a: { color: '#000000', decoration: 'underline' } },
+      defaultStyles: { a: { color: '#000000', decoration: 'underline' }, pre: { alignment: 'left' } },
       customTag: ({ element, ret }) => {
         if (element.tagName === 'IMG') ret['fit'] = [475, 700];
         return ret;
@@ -45,7 +50,7 @@ export class DocumentPdfService {
     await pdf.createPdf({
       pageSize: 'A4',
       pageMargins: [60, 48, 60, 48],
-      defaultStyle: { font: 'Roboto', color: '#000000', fontSize: 11 },
+      defaultStyle: { font: 'Roboto', color: '#000000', fontSize: 11, alignment: 'justify' },
       content: content as Content,
     }).download(`${safeName}.pdf`);
   }

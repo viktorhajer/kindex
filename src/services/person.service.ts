@@ -1,4 +1,5 @@
 import { Injectable, computed, signal } from '@angular/core';
+import { FamilyBranch } from '../models/family-branch';
 import { Gender, Person, PersonData, StoredPerson, TreeNode, migratePerson } from '../models/person';
 
 const STORAGE_KEY = 'kindex.data';
@@ -15,6 +16,9 @@ export class PersonService {
   readonly expandedIds = signal<ReadonlySet<string>>(new Set());
   readonly selectedId = signal<string | null>(null);
   readonly focusRequest = signal<{ id: string; delay: number; seq: number } | null>(null);
+  // Ha ki van választva, a diagram csak ezt a családfa-részletet mutatja
+  readonly branch = signal<FamilyBranch | null>(null);
+  private readonly collapsedBranchIds = signal<ReadonlySet<string>>(new Set());
   private focusSeq = 0;
 
   readonly hasData = computed(() => this.rootId() !== null);
@@ -40,8 +44,9 @@ export class PersonService {
   });
 
   readonly treeData = computed<TreeNode | null>(() => {
-    const root = this.get(this.rootId());
-    return root ? this.buildNode(root, this.expandedIds()) : null;
+    const branch = this.branch();
+    const root = this.get(branch?.personId ?? this.rootId());
+    return root ? this.buildNode(root, branch?.generations ?? Infinity) : null;
   });
 
   constructor() {
@@ -69,6 +74,7 @@ export class PersonService {
     this.expandedIds.set(new Set());
     this.selectedId.set(null);
     this.focusRequest.set(null);
+    this.branch.set(null);
     this.save();
   }
 
@@ -112,7 +118,30 @@ export class PersonService {
   }
 
   update(id: string, data: PersonData): void {
-    const persons = this.persons().map((p) => (p.id === id ? { ...p, ...data } : p));
+    this.commitPersons(this.persons().map((p) => (p.id === id ? { ...p, ...data } : p)));
+  }
+
+  saveNote(personId: string, text: string, noteId?: string): void {
+    const person = this.get(personId);
+    if (!person) throw new Error('A jegyzethez tartozó személy nem található.');
+    const notes = person.notes ?? [];
+    if (noteId && !notes.some((note) => note.id === noteId)) {
+      throw new Error('A jegyzet nem található.');
+    }
+    const updated = noteId
+      ? notes.map((note) => note.id === noteId ? { ...note, text } : note)
+      : [{ id: crypto.randomUUID(), text, createdAt: new Date().toISOString() }, ...notes];
+    this.commitPersons(this.persons().map((p) => p.id === personId ? { ...p, notes: updated } : p));
+  }
+
+  removeNote(personId: string, noteId: string): void {
+    const person = this.get(personId);
+    if (!person) throw new Error('A jegyzethez tartozó személy nem található.');
+    const notes = (person.notes ?? []).filter((note) => note.id !== noteId);
+    this.commitPersons(this.persons().map((p) => p.id === personId ? { ...p, notes } : p));
+  }
+
+  private commitPersons(persons: Person[]): void {
     if (!globalThis.localStorage) throw new Error('A helyi tárhely nem érhető el.');
     globalThis.localStorage.setItem(STORAGE_KEY, JSON.stringify({ persons, rootId: this.rootId() } satisfies StoredData));
     this.persons.set(persons);
@@ -123,8 +152,20 @@ export class PersonService {
     this.save();
   }
 
+  showBranch(branch: FamilyBranch | null): void {
+    this.collapsedBranchIds.set(new Set());
+    this.branch.set(branch);
+    const selected = this.selectedId();
+    if (branch && selected && !this.pathTo(branch.personId, selected, branch.generations)) this.selectedId.set(null);
+  }
+
+  isExpanded(id: string): boolean {
+    return this.branch() ? !this.collapsedBranchIds().has(id) : this.expandedIds().has(id);
+  }
+
   toggle(id: string): void {
-    this.expandedIds.update((s) => {
+    const ids = this.branch() ? this.collapsedBranchIds : this.expandedIds;
+    ids.update((s) => {
       const next = new Set(s);
       if (!next.delete(id)) next.add(id);
       return next;
@@ -137,23 +178,34 @@ export class PersonService {
 
   // Kinyitja az utat a gyökértől a személyig, kijelöli, és kéri a diagram odaléptetését
   reveal(id: string): void {
-    const path = this.pathFromRoot(id);
-    if (!path) return;
+    const branch = this.branch();
+    let path = branch ? this.pathTo(branch.personId, id, branch.generations) : null;
+    if (path) {
+      const opened = new Set(path.slice(0, -1));
+      this.collapsedBranchIds.update((s) => new Set([...s].filter((x) => !opened.has(x))));
+    } else {
+      // A részleten kívüli személyhez a teljes családfára váltunk
+      path = this.pathTo(this.rootId(), id);
+      if (!path) return;
+      this.branch.set(null);
+      const ancestors = path.slice(0, -1);
+      this.expandedIds.update((s) => new Set([...s, ...ancestors]));
+    }
     const delay = this.selectedId() ? 0 : 320;
-    this.expandedIds.update((s) => new Set([...s, ...path.slice(0, -1)]));
     this.selectedId.set(id);
     this.focusRequest.set({ id, delay, seq: ++this.focusSeq });
   }
 
-  private pathFromRoot(targetId: string): string[] | null {
+  private pathTo(startId: string | null, targetId: string, generations = Infinity): string[] | null {
     const visit = (id: string | undefined, trail: string[]): string[] | null => {
       const p = this.get(id);
       if (!p) return null;
       const next = [...trail, p.id];
       if (p.id === targetId) return next;
+      if (trail.length >= generations) return null;
       return visit(p.fatherId, next) ?? visit(p.motherId, next);
     };
-    return visit(this.rootId() ?? undefined, []);
+    return visit(startId ?? undefined, []);
   }
 
   replacementRoot(id: string): Person | undefined {
@@ -194,18 +246,19 @@ export class PersonService {
     this.save();
   }
 
-  private buildNode(person: Person, expanded: ReadonlySet<string>): TreeNode {
+  private buildNode(person: Person, generations: number, depth = 0): TreeNode {
     const node: TreeNode = { person };
-    if (!expanded.has(person.id)) return node;
+    // Részletben a szülő nélküliek nem nyílnak ki, így nem jelenik meg alattuk két üres hely
+    if (depth >= generations || !this.isExpanded(person.id) || (this.branch() && !this.hasParents(person))) return node;
 
     const father = this.get(person.fatherId);
     const mother = this.get(person.motherId);
     node.children = [
       father
-        ? this.buildNode(father, expanded)
+        ? this.buildNode(father, generations, depth + 1)
         : { placeholder: { childId: person.id, gender: 'male' as Gender } },
       mother
-        ? this.buildNode(mother, expanded)
+        ? this.buildNode(mother, generations, depth + 1)
         : { placeholder: { childId: person.id, gender: 'female' as Gender } },
     ];
     return node;

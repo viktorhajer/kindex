@@ -6,47 +6,6 @@
   overflow: hidden;
 }
 
-.viewer {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  background: var(--kx-bg);
-  touch-action: none;
-  user-select: none;
-
-  &.hand {
-    cursor: grab;
-
-    &:active {
-      cursor: grabbing;
-    }
-  }
-
-  &.mark {
-    cursor: crosshair;
-  }
-}
-
-.world {
-  position: absolute;
-  top: 0;
-  left: 0;
-  transform-origin: 0 0;
-
-  img {
-    display: block;
-    max-width: none;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 0.5s ease-out;
-
-    &.loaded {
-      opacity: 1;
-    }
-  }
-}
-
 .adjust {
   position: absolute;
   left: 12px;
@@ -83,82 +42,6 @@
   pointer-events: none;
 }
 
-.spinner {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 40px;
-  height: 40px;
-  margin: -20px 0 0 -20px;
-  border: 3px solid var(--kx-border);
-  border-top-color: var(--kx-accent);
-  border-radius: 50%;
-  animation: kx-spin 0.8s linear infinite;
-  pointer-events: none;
-}
-
-@keyframes kx-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.mark-box {
-  position: absolute;
-  background: var(--kx-mark-bg);
-  border: calc(1.5px / var(--k, 1)) solid var(--kx-mark-border);
-  transition: opacity 0.25s;
-
-  &.dimmed {
-    opacity: 0.2;
-
-    &:hover {
-      opacity: 1;
-    }
-  }
-
-  &:hover .mark-tools,
-  .mark-tools:focus-within {
-    opacity: 1;
-    visibility: visible;
-  }
-}
-
-.mark-tools {
-  position: absolute;
-  top: 0;
-  right: 0;
-  display: flex;
-  gap: 4px;
-  opacity: 0;
-  visibility: hidden;
-  transition:
-    opacity 0.15s,
-    visibility 0.15s;
-  transform: scale(calc(1 / var(--k, 1)));
-  transform-origin: top right;
-
-  select {
-    width: 150px;
-    padding: 3px 4px;
-    font-size: 12px;
-  }
-
-  button {
-    display: flex;
-    padding: 3px;
-    background: var(--kx-surface);
-    border: 1px solid var(--kx-border);
-    border-radius: 4px;
-    color: var(--kx-text);
-    cursor: pointer;
-
-    &:hover {
-      color: var(--kx-danger);
-    }
-  }
-}
-
 .empty {
   position: absolute;
   inset: 0;
@@ -180,19 +63,11 @@
   }
 }
 
-.tools,
 .filter-actions {
   display: flex;
   gap: 6px;
 }
 
-.tools {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-}
-
-.tools button,
 .filter-actions button {
   display: flex;
   padding: 8px;
@@ -358,5 +233,12 @@ textarea {
 
   .kx-btn {
     padding: 9px 14px;
+  }
+
+  .icon-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 9px 11px;
   }
 }

@@ -1,3 +1,5 @@
+import { PersonNote } from './person-note';
+
 export type Gender = 'male' | 'female';
 
 export interface Person {
@@ -8,14 +10,18 @@ export interface Person {
   deathDate?: string;
   birthPlace?: string;
   deathPlace?: string;
+  deathCause?: string;
+  occupation?: string;
+  religion?: string;
   deceased?: boolean;
   gender: Gender;
   fatherId?: string;
   motherId?: string;
   favorite?: boolean;
+  notes?: PersonNote[];
 }
 
-export type PersonData = Omit<Person, 'id' | 'fatherId' | 'motherId' | 'favorite'>;
+export type PersonData = Omit<Person, 'id' | 'fatherId' | 'motherId' | 'favorite' | 'notes'>;
 
 export type StoredPerson = Person & { birthYear?: number; deathYear?: number };
 

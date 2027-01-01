@@ -1,0 +1,23 @@
+<div class="kx-backdrop" [attr.inert]="confirmingDelete() ? '' : null">
+  <form class="kx-dialog" role="dialog" aria-modal="true" aria-labelledby="note-title" (ngSubmit)="save()">
+    <h2 id="note-title">Jegyzet szerkesztése</h2>
+    <label for="note-text">Jegyzet szövege</label>
+    <textarea id="note-text" name="text" rows="6" [ngModel]="text()" (ngModelChange)="text.set($event)" autofocus></textarea>
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+    <div class="footer">
+      @if (note()) {
+        <button class="kx-btn danger delete" type="button" (click)="confirmingDelete.set(true)">Törlés</button>
+      }
+      <button class="kx-btn" type="button" (click)="closed.emit()">Mégse</button>
+      <button class="kx-btn primary" type="submit">Mentés</button>
+    </div>
+  </form>
+</div>
+@if (confirmingDelete()) {
+  @if (note(); as item) {
+    <app-confirm-dialog title="Jegyzet törlése" message="Biztosan törölni szeretnéd ezt a jegyzetet?"
+      (confirmed)="remove(item)" (cancelled)="confirmingDelete.set(false)" />
+  }
+}

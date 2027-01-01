@@ -39,6 +39,59 @@ h2 {
   cursor: pointer;
 }
 
+.person input[type='checkbox'] {
+  appearance: none;
+  display: grid;
+  place-content: center;
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  background: var(--kx-bg);
+  border: 1px solid var(--kx-border);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+
+  &::before {
+    content: '';
+    width: 5px;
+    height: 9px;
+    border: solid var(--kx-text);
+    border-width: 0 2px 2px 0;
+    transform: translateY(-1px) rotate(45deg);
+    visibility: hidden;
+  }
+
+  &:checked {
+    background: var(--kx-primary);
+    border-color: var(--kx-primary);
+
+    &::before {
+      visibility: visible;
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--kx-primary-hover);
+    outline-offset: 2px;
+  }
+}
+
+.person:hover input[type='checkbox']:not(:checked) {
+  border-color: var(--kx-text-muted);
+}
+
+@media (forced-colors: active) {
+  .person input[type='checkbox'] {
+    appearance: auto;
+
+    &::before {
+      display: none;
+    }
+  }
+}
+
 .name {
   flex: 1;
   min-width: 0;

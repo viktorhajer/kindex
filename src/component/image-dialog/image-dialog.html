@@ -1,62 +1,16 @@
 <div class="kx-backdrop">
   <div class="kx-dialog image-dialog" role="dialog">
-    <div
-      #viewer
+    <app-marked-image-viewer
       class="viewer"
-      [class.hand]="tool() === 'hand'"
-      [class.mark]="tool() === 'mark'"
-      (wheel)="onWheel($event)"
-      (pointerdown)="onPointerDown($event)"
-      (pointermove)="onPointerMove($event)"
-      (pointerup)="onPointerUp()"
-      (pointercancel)="onPointerUp()"
+      [url]="url()"
+      [(marks)]="marks"
+      [linkedPersons]="linkedPersons()"
+      [focusedPersonId]="focusedPersonId()"
+      [imageFilter]="imageFilter()"
     >
-      @if (url(); as src) {
-        <div
-          class="world"
-          [style.transform]="'translate(' + tx() + 'px,' + ty() + 'px) scale(' + scale() + ')'"
-          [style.--k]="scale()"
-        >
-          <img [src]="src" alt="" draggable="false" [class.loaded]="naturalSize()" [style.filter]="imageFilter()" (load)="onImageLoad($any($event.target))" />
-          @if (naturalSize(); as size) {
-            @for (m of marks(); track m.id) {
-              <div
-                class="mark-box"
-                [class.dimmed]="focusedPersonId() && m.personId !== focusedPersonId()"
-                [style.left.%]="m.x * 100"
-                [style.top.%]="m.y * 100"
-                [style.width.%]="m.width * 100"
-                [style.height.%]="m.height * 100"
-              >
-                <div class="mark-tools" (pointerdown)="$event.stopPropagation()">
-                  <select title="Személy hozzárendelése" (change)="assignMark(m.id, $any($event.target).value)">
-                    <option value="" [selected]="!m.personId">Nincs hozzárendelve</option>
-                    @for (p of linkedPersons(); track p.id) {
-                      <option [value]="p.id" [selected]="p.id === m.personId">{{ fullName(p) }}</option>
-                    }
-                  </select>
-                  <button type="button" title="Kijelölés törlése" (click)="removeMark(m.id)">
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6" />
-                    </svg>
-                  </button>
-                </div>
-              </div>
-            }
-            @if (draft(); as d) {
-              <div
-                class="mark-box"
-                [style.left.%]="d.x * 100"
-                [style.top.%]="d.y * 100"
-                [style.width.%]="d.width * 100"
-                [style.height.%]="d.height * 100"
-              ></div>
-            }
-          }
-        </div>
-      } @else {
+      @if (!url()) {
         <div class="empty" (pointerdown)="$event.stopPropagation()">
-          <p>A forrás fájl nem kerül mentésre.</p>
+          <p>Ehhez a korábbi forráshoz még nem tartozik mentett fájl.</p>
           @if (fileName().trim()) {
             <p>Kérjük, a következő fájlt válaszd ki: <strong>{{ fileName() }}</strong></p>
           }
@@ -64,29 +18,11 @@
             <p>{{ marks().length }} kijelölés tartozik a laphoz.</p>
           }
           <label class="kx-btn">
-            Forrás betöltése a kijelölések szerkesztéséhez
+            Forrásfájl kiválasztása
             <input type="file" accept="image/jpeg,image/png" hidden (change)="loadFile($event)" />
           </label>
         </div>
       }
-
-      @if (url() && !naturalSize()) {
-        <div class="spinner" aria-label="Betöltés"></div>
-      }
-
-      <div class="tools" (pointerdown)="$event.stopPropagation()">
-        <button type="button" title="Mozgatás és nagyítás" [class.active]="tool() === 'hand'" (click)="tool.set('hand')">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-5.9-2.4L3.4 16a2 2 0 0 1 3.2-2.4L8 15" />
-          </svg>
-        </button>
-        <button type="button" title="Kijelölés" [class.active]="tool() === 'mark'" (click)="tool.set('mark')">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="4" y="4" width="16" height="16" rx="1" stroke-dasharray="3 3" />
-            <path d="M12 9v6M9 12h6" />
-          </svg>
-        </button>
-      </div>
 
       <div class="adjust" (pointerdown)="$event.stopPropagation()">
         <label>
@@ -135,7 +71,7 @@
           <feConvolveMatrix order="3" preserveAlpha="true" [attr.kernelMatrix]="sharpenKernel()" />
         </filter>
       </svg>
-    </div>
+    </app-marked-image-viewer>
 
     <form class="meta" (ngSubmit)="save()" novalidate>
       <h2>Forrás adatai</h2>
@@ -222,13 +158,28 @@
         }
       </div>
 
+      @if (error()) {
+        <small class="error" role="alert">{{ error() }}</small>
+      }
+      @if (saving()) {
+        <small role="status">A forrás mentése folyamatban…</small>
+      }
       <div class="footer">
         @if (image()) {
-          <button class="kx-btn danger" type="button" (click)="deleted.emit()">Törlés</button>
+          <button class="kx-btn danger icon-action" type="button" title="Törlés" aria-label="Törlés" [disabled]="saving()" (click)="deleted.emit()">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6" />
+            </svg>
+          </button>
+          <button class="kx-btn icon-action" type="button" title="Letöltés" aria-label="Letöltés" [disabled]="!downloadableFile()" (click)="download()">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12M7 10l5 5 5-5M4 19h16" />
+            </svg>
+          </button>
         }
         <span class="spacer"></span>
-        <button class="kx-btn" type="button" (click)="cancelled.emit()">Bezárás</button>
-        <button class="kx-btn primary" type="submit">Mentés</button>
+        <button class="kx-btn" type="button" [disabled]="saving()" (click)="cancelled.emit()">Bezárás</button>
+        <button class="kx-btn primary" type="submit" [disabled]="saving()">Mentés</button>
       </div>
     </form>
   </div>

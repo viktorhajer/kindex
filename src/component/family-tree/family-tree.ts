@@ -1,10 +1,11 @@
-import { Component, ElementRef, afterNextRender, computed, effect, inject, output, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, HostListener, afterNextRender, computed, effect, inject, output, signal, viewChild } from '@angular/core';
 import { Avatar } from '../avatar/avatar';
 import { HierarchyPointNode, hierarchy, tree } from 'd3-hierarchy';
 import { select } from 'd3-selection';
 import 'd3-transition';
 import { ZoomBehavior, ZoomTransform, zoom, zoomIdentity } from 'd3-zoom';
 import { Gender, Person, TreeNode, fullName, lifeSpanWithDeceased } from '../../models/person';
+import { formatNoteDate, newestNoteFirst } from '../../models/person-note';
 import { ImageService } from '../../services/image.service';
 import { PersonService } from '../../services/person.service';
 
@@ -39,6 +40,11 @@ export class FamilyTree {
   readonly addParent = output<{ childId: string; gender: Gender }>();
   readonly sourcesOpened = output<[Person, Person]>();
 
+  readonly branchCreate = output<string>();
+  readonly branchList = output<void>();
+  readonly noteCreate = output<string>();
+
+  protected readonly Infinity = Infinity;
   protected readonly cardWidth = CARD_WIDTH;
   protected readonly cardHeight = CARD_HEIGHT;
   protected readonly minZoom = signal(MIN_ZOOM);
@@ -105,6 +111,53 @@ export class FamilyTree {
     return { nodes: root.descendants(), links };
   });
 
+  protected readonly notesPersonId = signal<string | null>(null);
+  protected readonly notesPopover = computed(() => {
+    const id = this.notesPersonId();
+    const node = id ? this.layout().nodes.find((n) => n.data.person?.id === id) : undefined;
+    const person = node?.data.person;
+    if (!node || !person?.notes?.length) return null;
+    const t = this.transform();
+    const badgeWidth = this.noteBadgeWidth(person.notes.length);
+    const x = t.x + (node.y + CARD_WIDTH - 10 - badgeWidth / 2) * t.k;
+    const top = t.y + (node.x - CARD_HEIGHT / 2 - 11) * t.k;
+    // Ha a buborék felett nincs elég hely, a doboz alá kerül
+    const below = top < 240;
+    return {
+      person,
+      notes: [...person.notes].sort(newestNoteFirst),
+      x,
+      y: below ? top + 24 * t.k : top,
+      below,
+    };
+  });
+  protected readonly formatNoteDate = formatNoteDate;
+
+  protected noteBadgeWidth(count: number): number {
+    return 28 + String(count).length * 7;
+  }
+
+  protected openNotes(event: Event, id: string): void {
+    event.stopPropagation();
+    this.notesPersonId.set(this.notesPersonId() === id ? null : id);
+  }
+
+  protected addNote(): void {
+    const id = this.notesPersonId();
+    this.notesPersonId.set(null);
+    if (id) this.noteCreate.emit(id);
+  }
+
+  @HostListener('document:click')
+  protected closeNotesOnClick(): void {
+    this.notesPersonId.set(null);
+  }
+
+  @HostListener('document:keydown.escape')
+  protected closeNotes(): void {
+    this.notesPersonId.set(null);
+  }
+
   protected readonly transformAttr = computed(() => {
     const t = this.transform();
     return `translate(${t.x},${t.y}) scale(${t.k})`;
@@ -127,6 +180,15 @@ export class FamilyTree {
       const request = this.service.focusRequest();
       if (!request) return;
       setTimeout(() => this.centerOn(request.id), request.delay);
+    });
+
+    let previousBranch = this.service.branch();
+    effect(() => {
+      const branch = this.service.branch();
+      if (branch === previousBranch) return;
+      previousBranch = branch;
+      // Megvárjuk, hogy az esetleg bezáródó oldalsáv után a végleges méretre igazítsunk
+      setTimeout(() => this.fitDiagram(), 320);
     });
   }
 
@@ -165,7 +227,7 @@ export class FamilyTree {
     for (const node of nodes) {
       left = Math.min(left, node.y);
       right = Math.max(right, node.y + CARD_WIDTH);
-      top = Math.min(top, node.x - CARD_HEIGHT / 2);
+      top = Math.min(top, node.x - CARD_HEIGHT / 2 - (node.data.person?.notes?.length ? 11 : 0));
       const extraHeight = node.data.person && this.imageService.countsByPerson().has(node.data.person.id) ? 8 : 0;
       bottom = Math.max(bottom, node.x + CARD_HEIGHT / 2 + extraHeight);
     }

@@ -77,16 +77,48 @@
     </div>
 
     @if (person()) {
+      <section class="facts" aria-labelledby="other-data-heading">
+        <h3 id="other-data-heading">Egyéb adatok</h3>
+        <div class="row">
+          <label>
+            <span>Foglalkozás</span>
+            <input name="occupation" [ngModel]="occupation()" (ngModelChange)="occupation.set($event)" />
+          </label>
+          <label>
+            <span>Vallás</span>
+            <input name="religion" [ngModel]="religion()" (ngModelChange)="religion.set($event)" />
+          </label>
+          <label>
+            <span>Elhalálozás oka</span>
+            <input name="deathCause" [disabled]="!deceased()" [ngModel]="deathCause()" (ngModelChange)="deathCause.set($event)" />
+          </label>
+          <div class="field" aria-hidden="true"></div>
+        </div>
+      </section>
+    }
+
+    @if (person() && draftFacts().length > 0) {
       <section class="facts" aria-labelledby="facts-heading">
         <h3 id="facts-heading">Tények és események</h3>
           <table>
-            <colgroup><col /><col class="fact-detail" /><col class="fact-detail" /><col class="fact-action" /></colgroup>
+            <colgroup><col class="fact-type" /><col /><col class="fact-detail" /><col class="fact-detail" /><col class="fact-action" /></colgroup>
             <thead>
-              <tr><th>Megnevezés *</th><th>Dátum</th><th>Hely</th><th><span class="visually-hidden">Műveletek</span></th></tr>
+              <tr><th>Típus *</th><th>Megnevezés *</th><th>Dátum</th><th>Hely</th><th><span class="visually-hidden">Műveletek</span></th></tr>
             </thead>
             <tbody>
               @for (fact of draftFacts(); track fact.id; let i = $index) {
                 <tr>
+                  <td>
+                    <select [attr.aria-label]="'Típus ' + (i + 1)" [ngModel]="fact.type ?? ''" [ngModelOptions]="{standalone: true}" (ngModelChange)="updateFact(fact.id, 'type', $event)">
+                      <option value="" disabled>Válassz…</option>
+                      @for (option of factTypes; track option.value) {
+                        <option [value]="option.value">{{ option.label }}</option>
+                      }
+                    </select>
+                    @if (submitted() && !fact.type) {
+                      <small class="error">Kötelező mező</small>
+                    }
+                  </td>
                   <td>
                     <input [attr.aria-label]="'Megnevezés ' + (i + 1)" [ngModel]="fact.name" [ngModelOptions]="{standalone: true}" (ngModelChange)="updateFact(fact.id, 'name', $event)" />
                     @if (submitted() && !fact.name.trim()) {
@@ -101,6 +133,12 @@
                       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <circle cx="12" cy="8" r="4" />
                         <path d="M4 21a8 8 0 0 1 16 0" />
+                      </svg>
+                    </button>
+                    <button class="fact-icon" type="button" [class.linked]="fact.sourceIds?.length" [attr.aria-label]="'Forrás kapcsolása ' + (i + 1)" title="Forrás kapcsolása" (click)="linkingFact.set(fact)">
+                      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" />
+                        <path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" />
                       </svg>
                     </button>
                     <button class="fact-icon" type="button" [attr.aria-label]="'Tény törlése ' + (i + 1)" title="Tény törlése" (click)="requestRemoveFact(fact)">
@@ -124,9 +162,15 @@
       @if (person()) {
         <button class="kx-btn add-fact" type="button" (click)="addFact()">Új tény létrehozása</button>
       }
+      @if (person()) {
+        <button class="kx-btn danger" type="button" (click)="deleted.emit()">Törlés</button>
+      }
       <button class="kx-btn" type="button" (click)="cancelled.emit()">Mégse</button>
       <button class="kx-btn primary" type="submit">Mentés</button>
     </div>
+    @if (linkingFact(); as fact) {
+      <app-fact-source-dialog [personId]="person()!.id" [sourceIds]="fact.sourceIds ?? []" (saved)="saveSources($event)" (cancelled)="linkingFact.set(null)" />
+    }
     @if (sharingFact(); as fact) {
       @if (person(); as currentPerson) {
         <app-fact-share-dialog [person]="currentPerson" [personIds]="fact.personIds"

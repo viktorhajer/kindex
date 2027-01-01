@@ -1,3 +1,5 @@
+import { ImageMark } from './image-mark';
+
 export type ImageType =
   | 'birth-record'
   | 'baptism-record'
@@ -21,16 +23,6 @@ export function imageTypeLabel(type: ImageType): string {
   return IMAGE_TYPES.find((t) => t.value === type)?.label ?? type;
 }
 
-// Értékek a kép méretéhez viszonyítva (0-1)
-export interface ImageMark {
-  id: string;
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  personId?: string;
-}
-
 export interface SourceImage {
   id: string;
   fileName: string;
@@ -41,6 +33,7 @@ export interface SourceImage {
   note: string;
   marks: ImageMark[];
   personIds: string[];
+  file?: Blob;
 }
 
-export type SourceImageData = Omit<SourceImage, 'id'>;
+export type SourceImageData = Omit<SourceImage, 'id' | 'file'>;

@@ -1,0 +1,108 @@
+<div class="kx-backdrop">
+  <div class="kx-dialog" role="dialog" aria-modal="true" aria-labelledby="statistics-title">
+    <h2 id="statistics-title">Statisztika</h2>
+    <div class="content">
+      <section>
+        <h3>Személyek száma</h3>
+        <div class="tiles">
+          <div><strong>{{ counts().total }}</strong><span>Összes</span></div>
+          <div><strong>{{ counts().male }}</strong><span>Férfi</span></div>
+          <div><strong>{{ counts().female }}</strong><span>Nő</span></div>
+          <div><strong>{{ counts().living }}</strong><span>Élő</span></div>
+          <div><strong>{{ counts().deceased }}</strong><span>Elhunyt</span></div>
+        </div>
+      </section>
+
+      <section>
+        <h3>Átlagos élettartam</h3>
+        <div class="tiles">
+          <div><strong>{{ averageLifespan().total }}</strong><span>Összes</span></div>
+          <div><strong>{{ averageLifespan().male }}</strong><span>Férfi</span></div>
+          <div><strong>{{ averageLifespan().female }}</strong><span>Nő</span></div>
+        </div>
+        <p class="hint">{{ averageLifespan().count }} személy születési és halálozási dátuma alapján</p>
+      </section>
+
+      <section>
+        <h3>Rekordok</h3>
+        <dl>
+          <dt>Generációk száma</dt>
+          <dd>{{ generationCount() }}</dd>
+          <dt>Legkorábbi ismert születési év</dt>
+          <dd>
+            @if (earliestBirth(); as e) { {{ e.year }} <span class="person">{{ fullName(e.person) }}</span> }
+            @else { Nincs adat }
+          </dd>
+          <dt>Legmagasabb életkor</dt>
+          <dd>
+            @if (oldest(); as o) {
+              {{ o.years }} év<span class="person">{{ fullName(o.person) }}@if (o.living) { (él)}</span>
+            } @else { Nincs adat }
+          </dd>
+          <dt>Legrövidebb dokumentált élettartam</dt>
+          <dd>
+            @if (shortest(); as s) { {{ s.label }} <span class="person">{{ fullName(s.person) }}</span> }
+            @else { Nincs adat }
+          </dd>
+          <dt>Legnagyobb korkülönbség házastársak között</dt>
+          <dd>
+            @if (spouseGap(); as g) {
+              {{ g.years }} év<span class="person">{{ fullName(g.older) }} és {{ fullName(g.younger) }}</span>
+            } @else { Nincs adat }
+          </dd>
+          <dt>Leghosszabb dokumentált házasság</dt>
+          <dd>
+            @if (marriageRecords().longest; as m) {
+              {{ m.label }}<span class="person">{{ fullName(m.spouses[0]) }} és {{ fullName(m.spouses[1]) }}</span>
+            } @else { Nincs adat }
+          </dd>
+          <dt>Legrövidebb dokumentált házasság</dt>
+          <dd>
+            @if (marriageRecords().shortest; as m) {
+              {{ m.label }}<span class="person">{{ fullName(m.spouses[0]) }} és {{ fullName(m.spouses[1]) }}</span>
+            } @else { Nincs adat }
+          </dd>
+          <dt>Leggyakoribb női keresztnév</dt>
+          <dd>
+            @if (commonNames().female; as n) { {{ n.names }} <span class="person">{{ n.count }} személy</span> }
+            @else { Nincs adat }
+          </dd>
+          <dt>Leggyakoribb férfi keresztnév</dt>
+          <dd>
+            @if (commonNames().male; as n) { {{ n.names }} <span class="person">{{ n.count }} személy</span> }
+            @else { Nincs adat }
+          </dd>
+        </dl>
+      </section>
+
+      <section>
+        <h3>Élettartam generációnként</h3>
+        <dl>
+          @for (row of byGeneration(); track row.generation) {
+            <dt>{{ row.generation }}. generáció</dt>
+            <dd>{{ row.average }} <span class="person">{{ row.count }} személy</span></dd>
+          } @empty {
+            <dt>Nincs adat</dt>
+          }
+        </dl>
+      </section>
+
+      <section>
+        <h3>Születési hónapok eloszlása</h3>
+        @for (bar of birthMonths(); track bar.label) {
+          <div class="bar"><span>{{ bar.label }}</span><i [style.width.%]="bar.percent"></i><b>{{ bar.count }}</b></div>
+        }
+      </section>
+
+      <section>
+        <h3>Csillagjegyek eloszlása</h3>
+        @for (bar of zodiacs(); track bar.label) {
+          <div class="bar"><span>{{ bar.label }}</span><i [style.width.%]="bar.percent"></i><b>{{ bar.count }}</b></div>
+        }
+      </section>
+    </div>
+    <div class="footer">
+      <button class="kx-btn" type="button" (click)="closed.emit()">Bezárás</button>
+    </div>
+  </div>
+</div>

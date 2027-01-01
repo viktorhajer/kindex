@@ -1,15 +1,17 @@
 import { Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Media, MediaData, MediaType, mediaTypeForFile } from '../../models/media';
+import { ImageMark, retainLinkedMarkPeople } from '../../models/image-mark';
+import { Media, MediaData, MediaType, formatMediaSize, mediaTypeForFile, mediaTypeLabel } from '../../models/media';
 import { Person, fullName, lifeSpanWithDeceased } from '../../models/person';
 import { PersonService } from '../../services/person.service';
 import { PersonDates } from '../person-dates/person-dates';
 import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
-import { fitImage, zoomImage } from '../image-view-transform';
+import { MarkedImageViewer } from '../marked-image-viewer/marked-image-viewer';
+import { downloadFile } from '../download-file';
 
 @Component({
   selector: 'app-media-dialog',
-  imports: [FormsModule, PersonDates, ConfirmDialog],
+  imports: [FormsModule, PersonDates, ConfirmDialog, MarkedImageViewer],
   templateUrl: './media-dialog.html',
   styleUrl: './media-dialog.scss',
 })
@@ -34,10 +36,11 @@ export class MediaDialog {
   protected readonly url = signal('');
   protected readonly type = signal<MediaType>('image');
   protected readonly size = signal(0);
-  protected readonly imageLoaded = signal(false);
-  protected readonly imageLoadError = signal(false);
-  protected readonly imageTransform = signal({ x: 0, y: 0, scale: 1 });
-  private pan: { pointerId: number; x: number; y: number; tx: number; ty: number } | null = null;
+  protected readonly marks = signal<ImageMark[]>([]);
+  protected readonly focusedPersonId = signal<string | null>(null);
+  protected readonly markedPersonIds = computed(
+    () => new Set(this.marks().flatMap((mark) => mark.personId ? [mark.personId] : [])),
+  );
   protected readonly fullName = fullName;
   protected readonly lifeSpan = lifeSpanWithDeceased;
   protected readonly linkedPersons = computed(() => this.personIds()
@@ -46,14 +49,8 @@ export class MediaDialog {
     const ids = new Set(this.personIds());
     return this.personService.persons().filter((person) => !ids.has(person.id));
   });
-  protected readonly typeLabel = computed(() =>
-    this.type() === 'image' ? 'Kép' : this.type() === 'audio' ? 'Hangfájl' : 'Videófájl');
-  protected readonly formattedSize = computed(() => {
-    const size = this.size();
-    return size < 1024 * 1024
-      ? `${(size / 1024).toLocaleString('hu-HU', { maximumFractionDigits: 2 })} kB`
-      : `${(size / (1024 * 1024)).toLocaleString('hu-HU', { maximumFractionDigits: 2 })} MB`;
-  });
+  protected readonly typeLabel = computed(() => mediaTypeLabel(this.type()));
+  protected readonly formattedSize = computed(() => formatMediaSize(this.size()));
 
   constructor() {
     inject(DestroyRef).onDestroy(() => {
@@ -74,47 +71,12 @@ export class MediaDialog {
     this.type.set(type);
     this.size.set(file.size);
     this.personIds.set(media ? [...media.personIds] : [this.personId()]);
+    if (type === 'image') this.marks.set(retainLinkedMarkPeople(media?.marks ?? [], this.personIds()));
     this.url.set(URL.createObjectURL(file));
   }
 
-  protected onImageLoad(image: HTMLImageElement, viewer: HTMLElement): void {
-    if (!image.naturalWidth || !image.naturalHeight || !viewer.clientWidth || !viewer.clientHeight) {
-      this.imageLoadError.set(true);
-      return;
-    }
-    this.imageTransform.set(fitImage(
-      { width: viewer.clientWidth, height: viewer.clientHeight },
-      { width: image.naturalWidth, height: image.naturalHeight },
-    ));
-    this.imageLoaded.set(true);
-  }
-
-  protected onWheel(event: WheelEvent, viewer: HTMLElement): void {
-    if (this.type() !== 'image' || !this.imageLoaded()) return;
-    event.preventDefault();
-    const rect = viewer.getBoundingClientRect();
-    this.imageTransform.update((view) => zoomImage(
-      view, { x: event.clientX - rect.left, y: event.clientY - rect.top }, event.deltaY,
-    ));
-  }
-
-  protected onPointerDown(event: PointerEvent): void {
-    if (this.type() !== 'image' || !this.imageLoaded() || event.button !== 0 || this.pan) return;
-    const view = this.imageTransform();
-    this.pan = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, tx: view.x, ty: view.y };
-    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
-  }
-
-  protected onPointerMove(event: PointerEvent): void {
-    if (!this.pan || this.pan.pointerId !== event.pointerId) return;
-    const pan = this.pan;
-    this.imageTransform.update((view) => ({
-      ...view, x: pan.tx + event.clientX - pan.x, y: pan.ty + event.clientY - pan.y,
-    }));
-  }
-
-  protected onPointerEnd(event: PointerEvent): void {
-    if (this.pan?.pointerId === event.pointerId) this.pan = null;
+  protected toggleFocus(personId: string): void {
+    this.focusedPersonId.update((id) => id === personId ? null : personId);
   }
 
   protected addPerson(select: HTMLSelectElement): void {
@@ -124,6 +86,13 @@ export class MediaDialog {
 
   protected removePerson(id: string): void {
     this.personIds.update((ids) => ids.filter((personId) => personId !== id));
+    this.marks.update((marks) => retainLinkedMarkPeople(marks, this.personIds()));
+    if (this.focusedPersonId() === id) this.focusedPersonId.set(null);
+  }
+
+  protected download(): void {
+    const media = this.media();
+    if (media) downloadFile(media.file, media.fileName);
   }
 
   protected save(): void {
@@ -132,6 +101,7 @@ export class MediaDialog {
     this.saved.emit({
       name: this.name().trim(), fileName: this.fileName().trim(), type: this.type(), size: this.size(),
       description: this.description(), note: this.note(), personIds: [...this.personIds()],
+      ...(this.type() === 'image' && this.marks().length ? { marks: this.marks() } : {}),
     });
   }
 }

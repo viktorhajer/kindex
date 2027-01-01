@@ -12,7 +12,7 @@
             </svg>
           </button>
         }
-        <button class="preview-toggle" type="button" [disabled]="previewLoading()" [title]="preview() ? 'Szerkesztés' : 'Előnézet'" [attr.aria-label]="preview() ? 'Szerkesztés' : 'Előnézet'" [attr.aria-pressed]="preview()" (click)="togglePreview()">
+        <button class="preview-toggle" type="button" [disabled]="previewLoading() || importLoading()" [title]="preview() ? 'Szerkesztés' : 'Előnézet'" [attr.aria-label]="preview() ? 'Szerkesztés' : 'Előnézet'" [attr.aria-pressed]="preview()" (click)="togglePreview()">
           @if (preview()) {
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
@@ -46,9 +46,21 @@
       @if (copyStatus() === 'error') {
         <small class="error" role="status">A másolás nem sikerült. Jelöld ki és másold ki a szöveget.</small>
       }
-      <textarea id="document-content" name="content" [hidden]="preview()" [ngModel]="content()" (ngModelChange)="content.set($event); copyStatus.set('')"></textarea>
+      <textarea id="document-content" name="content" [hidden]="preview()" [ngModel]="content()" (ngModelChange)="updateContent($event)"></textarea>
       @if (preview()) {
         <div #previewContent class="preview document-preview" [class.inverted]="previewInverted()" aria-label="Dokumentum előnézete" [innerHTML]="renderedContent()"></div>
+      }
+      @if (!content()) {
+        <div class="markdown-import">
+          <label for="markdown-file">Tartalom létrehozása Markdown fájlból</label>
+          <input id="markdown-file" type="file" accept=".md,text/markdown" [disabled]="importLoading() || previewLoading()" (change)="importMarkdown($event)" />
+          @if (importLoading()) {
+            <small role="status">A fájl beolvasása folyamatban…</small>
+          }
+        </div>
+      }
+      @if (importError()) {
+        <small class="error" role="alert">{{ importError() }}</small>
       }
     </div>
     <div class="meta">
@@ -97,7 +109,7 @@
         }
         <span class="spacer"></span>
         <button class="kx-btn" type="button" (click)="cancelled.emit()">Bezárás</button>
-        <button class="kx-btn primary" type="submit">Mentés</button>
+        <button class="kx-btn primary" type="submit" [disabled]="importLoading()">Mentés</button>
       </div>
     </div>
   </form>

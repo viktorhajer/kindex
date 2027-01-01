@@ -1,3 +1,8 @@
+@if (mediaService.blocked()) {
+  <div class="storage-warning" role="alert">
+    A médiatár megnyitását egy másik böngészőlap akadályozza. Zárd be a többi KINdex lapot; a betöltés ezután folytatódik.
+  </div>
+}
 @if (!service.hasData()) {
   <app-start-screen animate.enter="kx-fade-in" animate.leave="kx-fade-out" (create)="dialog.set({ kind: 'create' })" (importFile)="importData($event)" />
 } @else {
@@ -23,6 +28,16 @@
             <path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9Z" />
           </svg>
         </button>
+        <button class="kx-icon-btn" type="button" title="Jegyzetek" aria-label="Jegyzetek" (click)="dialog.set({ kind: 'notes' })">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H8l-5 4V6a2 2 0 0 1 2-2Z" />
+          </svg>
+        </button>
+        <button class="kx-icon-btn" type="button" title="Statisztika" aria-label="Statisztika" (click)="dialog.set({ kind: 'statistics' })">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 20h16M7 16v-5M12 16V6M17 16v-8" />
+          </svg>
+        </button>
         <button class="kx-icon-btn" type="button" title="Exportálás" (click)="exportData()">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 3v12M7 10l5 5 5-5M4 19h16" />
@@ -42,18 +57,22 @@
         (closed)="service.select(null)"
         (edit)="factSaveError.set(''); dialog.set({ kind: 'edit', person })"
         (favoriteToggled)="service.toggleFavorite(person.id)"
-        (remove)="dialog.set({ kind: 'delete', person })"
         (addChild)="dialog.set({ kind: 'child', parentId: person.id })"
         (imageUploaded)="openImageUpload(person.id, $event)"
-        (imageOpened)="dialog.set({ kind: 'image', personId: person.id, image: $event, url: null, fileName: '' })"
+        (imageOpened)="dialog.set({ kind: 'image', personId: person.id, image: $event, file: null, fileName: '', error: '', saving: false })"
         (documentCreated)="dialog.set({ kind: 'document', personId: person.id, document: null, error: '' })"
         (documentOpened)="dialog.set({ kind: 'document', personId: person.id, document: $event, error: '' })"
         (mediaUploaded)="openMediaUpload(person.id, $event)"
         (mediaOpened)="dialog.set({ kind: 'media', personId: person.id, media: $event, file: null, error: '', saving: false })"
+        (noteCreated)="dialog.set({ kind: 'note', personId: person.id })"
+        (noteOpened)="dialog.set({ kind: 'note', personId: person.id, note: $event })"
       />
     }
     <app-family-tree animate.enter="kx-fade-in" (addParent)="openAddParent($event.childId)"
-      (sourcesOpened)="dialog.set({ kind: 'sources', persons: $event })" />
+      (sourcesOpened)="dialog.set({ kind: 'sources', persons: $event })"
+      (branchCreate)="dialog.set({ kind: 'branch-create', personId: $event })"
+      (branchList)="dialog.set({ kind: 'branches' })"
+      (noteCreate)="dialog.set({ kind: 'note', personId: $event })" />
     </div>
   </div>
 }
@@ -63,8 +82,27 @@
 }
 @if (favoritesDialog()) {
   <app-favorites-dialog animate.enter="kx-fade-in" animate.leave="kx-fade-out"
-    (selected)="selectFavorite($event)" (closed)="closeDialog()"
+    (selected)="revealPerson($event)" (closed)="closeDialog()"
   />
+}
+@if (notesDialog()) {
+  <app-notes-dialog animate.enter="kx-fade-in" animate.leave="kx-fade-out"
+    (selected)="revealPerson($event)" (closed)="closeDialog()" />
+}
+@if (statisticsDialog()) {
+  <app-statistics-dialog animate.enter="kx-fade-in" animate.leave="kx-fade-out" (closed)="closeDialog()" />
+}
+@if (noteDialog(); as d) {
+  <app-note-dialog animate.enter="kx-fade-in" animate.leave="kx-fade-out"
+    [personId]="d.personId" [note]="d.note" (closed)="closeDialog()" />
+}
+@if (branchCreateDialog(); as d) {
+  <app-branch-create-dialog animate.enter="kx-fade-in" animate.leave="kx-fade-out" [personId]="d.personId" [branch]="d.branch" (closed)="closeDialog()" />
+}
+@if (branchListDialog()) {
+  <app-branch-list-dialog animate.enter="kx-fade-in" animate.leave="kx-fade-out"
+    (edited)="dialog.set({ kind: 'branch-create', personId: $event.personId, branch: $event })"
+    (closed)="closeDialog()" />
 }
 @if (allSourcesDialog(); as d) {
   <app-all-sources-dialog animate.enter="kx-fade-in" animate.leave="kx-fade-out"
@@ -103,13 +141,14 @@
     [saveError]="factSaveError()"
     (editSaved)="savePersonEdit($event)"
     (cancelled)="dialog.set(null)"
+    (deleted)="setDeleteConfirmation(true)"
   />
 }
 @if (imageDialog(); as d) {
   <app-image-dialog animate.enter="kx-fade-in" animate.leave="kx-fade-out"
     [personId]="d.personId"
     [image]="d.image"
-    [imageUrl]="d.url"
+    [file]="d.file" [error]="d.error" [saving]="d.saving"
     [initialFileName]="d.fileName"
     [initialPersonIds]="d.returnTo?.kind === 'sources' ? [d.returnTo!.persons[0].id, d.returnTo!.persons[1].id] : null"
     (saved)="saveImage($event)"
@@ -148,7 +187,7 @@
     animate.enter="kx-fade-in"
     animate.leave="kx-fade-out"
     title="Összes adat törlése"
-    message="Az összes személy és forrás törlődik a rendszerből. A művelet nem vonható vissza. Biztosan törölni szeretnéd?"
+    message="Az összes személy és a hozzájuk tartozó adatok, köztük a források és jegyzetek, törlődnek. A művelet nem vonható vissza. Biztosan törölni szeretnéd?"
     (confirmed)="clearAll()"
     (cancelled)="dialog.set(null)"
   />
@@ -170,6 +209,6 @@
     title="Törlés megerősítése"
     [message]="service.replacementRoot(d.person.id) ? 'A személy és kapcsolódó bejegyzései törlődnek. Egyetlen szülője lesz az új legelső személy. Biztosan törölni szeretnéd?' : 'A(z) kijelölt elem törlésével az összes felmenője is törlődik, minden bejegyzéssel együtt. Biztosan törölni szeretnéd?'"
     (confirmed)="confirmDelete(d.person)"
-    (cancelled)="dialog.set(null)"
+    (cancelled)="setDeleteConfirmation(false)"
   />
 }

@@ -1,0 +1,151 @@
+:host {
+  display: block;
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--kx-bg);
+  touch-action: none;
+  user-select: none;
+}
+
+:host(.hand) {
+  cursor: grab;
+
+  &:active { cursor: grabbing; }
+}
+
+:host(.mark) { cursor: crosshair; }
+
+.world {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+
+  img {
+    display: block;
+    max-width: none;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.5s ease-out;
+
+    &.loaded { opacity: 1; }
+  }
+}
+
+.spinner {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+  border: 3px solid var(--kx-border);
+  border-top-color: var(--kx-accent);
+  border-radius: 50%;
+  animation: kx-spin 0.8s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes kx-spin {
+  to { transform: rotate(360deg); }
+}
+
+.image-error {
+  position: absolute;
+  top: 50%;
+  width: 100%;
+  margin: 0;
+  padding: 20px;
+  transform: translateY(-50%);
+  color: var(--kx-danger);
+  text-align: center;
+}
+
+.mark-box {
+  position: absolute;
+  background: var(--kx-mark-bg);
+  border: calc(1.5px / var(--k, 1)) solid var(--kx-mark-border);
+  transition: opacity 0.25s;
+
+  &.dimmed {
+    opacity: 0.2;
+
+    &:hover,
+    &:focus-within { opacity: 1; }
+  }
+
+  &:hover .mark-tools,
+  .mark-tools:focus-within {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+.mark-tools {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+  transform: scale(calc(1 / var(--k, 1)));
+  transform-origin: top right;
+
+  select {
+    width: 150px;
+    padding: 3px 4px;
+    background: var(--kx-bg);
+    border: 1px solid var(--kx-border);
+    border-radius: 6px;
+    color: var(--kx-text);
+    font: inherit;
+    font-size: 12px;
+  }
+
+  button {
+    display: flex;
+    padding: 3px;
+    background: var(--kx-surface);
+    border: 1px solid var(--kx-border);
+    border-radius: 4px;
+    color: var(--kx-text);
+    cursor: pointer;
+
+    &:hover { color: var(--kx-danger); }
+  }
+}
+
+@media (hover: none) {
+  .mark-tools {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+.tools {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  gap: 6px;
+
+  button {
+    display: flex;
+    padding: 8px;
+    background: var(--kx-surface);
+    border: 1px solid var(--kx-border);
+    border-radius: 6px;
+    color: var(--kx-text-muted);
+    cursor: pointer;
+
+    &:hover,
+    &.active {
+      color: var(--kx-accent);
+      border-color: var(--kx-accent);
+    }
+  }
+}

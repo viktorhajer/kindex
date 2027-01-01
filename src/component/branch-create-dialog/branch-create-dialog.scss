@@ -1,0 +1,52 @@
+h2 {
+  margin: 0 0 18px;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+  font-size: 13px;
+  color: var(--kx-text-muted);
+}
+
+textarea {
+  resize: vertical;
+}
+
+input,
+textarea,
+select {
+  width: 100%;
+  padding: 9px 10px;
+  background: var(--kx-bg);
+  border: 1px solid var(--kx-border);
+  border-radius: 6px;
+  color: var(--kx-text);
+  font: inherit;
+
+  &:focus {
+    outline: none;
+    border-color: var(--kx-primary-hover);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+}
+
+.error {
+  display: block;
+  color: var(--kx-danger);
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 8px;
+}

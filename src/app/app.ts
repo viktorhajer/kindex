@@ -7,6 +7,13 @@ import { FavoritesDialog } from '../component/favorites-dialog/favorites-dialog'
 import { DocumentDialog } from '../component/document-dialog/document-dialog';
 import { ImageDialog } from '../component/image-dialog/image-dialog';
 import { MediaDialog } from '../component/media-dialog/media-dialog';
+import { BranchCreateDialog } from '../component/branch-create-dialog/branch-create-dialog';
+import { BranchListDialog } from '../component/branch-list-dialog/branch-list-dialog';
+import { NoteDialog } from '../component/note-dialog/note-dialog';
+import { NotesDialog } from '../component/notes-dialog/notes-dialog';
+import { StatisticsDialog } from '../component/statistics-dialog/statistics-dialog';
+import { FamilyBranch } from '../models/family-branch';
+import { PersonNote } from '../models/person-note';
 import { Logo } from '../component/logo/logo';
 import { PersonDialog } from '../component/person-dialog/person-dialog';
 import { PersonSidebar } from '../component/person-sidebar/person-sidebar';
@@ -23,7 +30,7 @@ import { DocumentService } from '../services/document.service';
 import { FactService } from '../services/fact.service';
 import { Fact } from '../models/fact';
 import { Media, MediaData, mediaFormatForFile } from '../models/media';
-import { MediaService } from '../services/media.service';
+import { MediaService, LibraryWriteTimeoutError } from '../services/media.service';
 
 type SourcesState = { kind: 'sources'; persons: [Person, Person] };
 type AllSourcesState = { kind: 'all-sources'; query: string; type: string };
@@ -34,14 +41,18 @@ type DialogState =
   | { kind: 'create' }
   | { kind: 'parent'; childId: string; allowed: Gender[] }
   | { kind: 'child'; parentId: string }
-  | { kind: 'edit'; person: Person }
-  | { kind: 'delete'; person: Person }
+  | { kind: 'edit'; person: Person; confirmingDelete?: boolean }
   | { kind: 'favorites' }
+  | { kind: 'notes' }
+  | { kind: 'statistics' }
+  | { kind: 'note'; personId: string; note?: PersonNote }
+  | { kind: 'branch-create'; personId: string; branch?: FamilyBranch }
+  | { kind: 'branches' }
   | { kind: 'document'; personId: string; document: Document | null; error: string; returnTo?: AllDocumentsState }
   | SourcesState
   | AllSourcesState
   | AllDocumentsState
-  | { kind: 'image'; personId: string; image: SourceImage | null; url: string | null; fileName: string; returnTo?: SourceListState }
+  | { kind: 'image'; personId: string; image: SourceImage | null; file: File | null; fileName: string; error: string; saving: boolean; returnTo?: SourceListState }
   | { kind: 'image-delete'; image: SourceImage; returnTo?: SourceListState }
   | { kind: 'media'; personId: string; media: Media | null; file: File | null; error: string; saving: boolean }
   | { kind: 'clear' }
@@ -49,7 +60,7 @@ type DialogState =
 
 @Component({
   selector: 'app-root',
-  imports: [StartScreen, FamilyTree, FavoritesDialog, AllSourcesDialog, AllDocumentsDialog, PersonSidebar, PersonDialog, ConfirmDialog, ImageDialog, MediaDialog, DocumentDialog, SearchBar, Logo, SourcesDialog],
+  imports: [StartScreen, FamilyTree, FavoritesDialog, AllSourcesDialog, AllDocumentsDialog, PersonSidebar, PersonDialog, ConfirmDialog, ImageDialog, MediaDialog, DocumentDialog, SearchBar, Logo, SourcesDialog, BranchCreateDialog, BranchListDialog, NoteDialog, NotesDialog, StatisticsDialog],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
@@ -68,10 +79,25 @@ export class App {
       console.error('A médiatár betöltése nem sikerült.', error);
       this.dialog.set({ kind: 'message', title: 'Médiatár hiba', text: 'A médiatár betöltése nem sikerült.' });
     });
+    void this.imageService.ready.catch((error) => {
+      console.error('A források betöltése nem sikerült.', error);
+      this.dialog.set({ kind: 'message', title: 'Forrástár hiba', text: 'A források betöltése nem sikerült.' });
+    });
   }
 
   protected readonly clearDialog = computed(() => this.dialog()?.kind === 'clear');
   protected readonly favoritesDialog = computed(() => this.dialog()?.kind === 'favorites');
+  protected readonly notesDialog = computed(() => this.dialog()?.kind === 'notes');
+  protected readonly statisticsDialog = computed(() => this.dialog()?.kind === 'statistics');
+  protected readonly noteDialog = computed(() => {
+    const d = this.dialog();
+    return d?.kind === 'note' ? d : null;
+  });
+  protected readonly branchCreateDialog = computed(() => {
+    const d = this.dialog();
+    return d?.kind === 'branch-create' ? d : null;
+  });
+  protected readonly branchListDialog = computed(() => this.dialog()?.kind === 'branches');
   protected readonly allSourcesDialog = computed(() => {
     const d = this.dialog();
     return d?.kind === 'all-sources' ? d : null;
@@ -112,7 +138,7 @@ export class App {
     }
   }
 
-  protected selectFavorite(id: string): void {
+  protected revealPerson(id: string): void {
     this.closeDialog();
     this.service.reveal(id);
   }
@@ -168,8 +194,14 @@ export class App {
   });
   protected readonly deleteDialog = computed(() => {
     const d = this.dialog();
-    return d?.kind === 'delete' ? d : null;
+    return d?.kind === 'edit' && d.confirmingDelete ? d : null;
   });
+
+  // A szerkesztő nyitva marad a megerősítés alatt, így a nem mentett módosítások nem vesznek el
+  protected setDeleteConfirmation(confirmingDelete: boolean): void {
+    const d = this.dialog();
+    if (d?.kind === 'edit') this.dialog.set({ ...d, confirmingDelete });
+  }
 
   protected openAddParent(childId: string): void {
     const child = this.service.get(childId);
@@ -217,7 +249,7 @@ export class App {
 
   protected openImageUpload(personId: string, file: File): void {
     this.closeDialog();
-    this.dialog.set({ kind: 'image', personId, image: null, url: URL.createObjectURL(file), fileName: file.name });
+    this.dialog.set({ kind: 'image', personId, image: null, file, fileName: file.name, error: '', saving: false });
   }
 
   protected openMediaUpload(personId: string, file: File): void {
@@ -241,7 +273,8 @@ export class App {
       this.closeDialog();
     } catch (error) {
       console.error('A média mentése nem sikerült.', error);
-      this.dialog.set({ ...d, error: 'A média mentése nem sikerült. Ellenőrizd a tárhelyet.', saving: false });
+      this.dialog.set({ ...d, error: error instanceof LibraryWriteTimeoutError
+        ? error.message : 'A média mentése nem sikerült. Ellenőrizd a tárhelyet.', saving: false });
     }
   }
 
@@ -254,12 +287,13 @@ export class App {
       this.closeDialog();
     } catch (error) {
       console.error('A média törlése nem sikerült.', error);
-      this.dialog.set({ ...d, error: 'A média törlése nem sikerült.', saving: false });
+      this.dialog.set({ ...d, error: error instanceof LibraryWriteTimeoutError
+        ? error.message : 'A média törlése nem sikerült.', saving: false });
     }
   }
 
   protected openSharedImage(image: SourceImage, sources: SourcesState): void {
-    this.dialog.set({ kind: 'image', personId: sources.persons[0].id, image, url: null, fileName: '', returnTo: sources });
+    this.dialog.set({ kind: 'image', personId: sources.persons[0].id, image, file: null, fileName: '', error: '', saving: false, returnTo: sources });
   }
 
   protected openListedImage(image: SourceImage, sources: AllSourcesState): void {
@@ -267,8 +301,10 @@ export class App {
       kind: 'image',
       personId: image.personIds[0],
       image,
-      url: null,
+      file: null,
       fileName: '',
+      error: '',
+      saving: false,
       returnTo: sources,
     });
   }
@@ -278,8 +314,10 @@ export class App {
       kind: 'image',
       personId: sources.persons[0].id,
       image: null,
-      url: URL.createObjectURL(file),
+      file,
       fileName: file.name,
+      error: '',
+      saving: false,
       returnTo: sources,
     });
   }
@@ -291,12 +329,23 @@ export class App {
     }
   }
 
-  protected saveImage(data: SourceImageData): void {
+  protected async saveImage({ data, file }: { data: SourceImageData; file: Blob | null }): Promise<void> {
     const d = this.dialog();
-    if (d?.kind !== 'image') return;
-    if (d.image) this.imageService.update(d.image.id, data);
-    else this.imageService.add(data);
-    this.closeDialog();
+    if (d?.kind !== 'image' || d.saving) return;
+    this.dialog.set({ ...d, error: '', saving: true });
+    try {
+      if (d.image) await this.imageService.update(d.image.id, data, file);
+      else {
+        const sourceFile = file ?? d.file;
+        if (!sourceFile) throw new Error('A forrásfájl hiányzik.');
+        await this.imageService.add(data, sourceFile);
+      }
+      this.closeDialog();
+    } catch (error) {
+      console.error('A forrás mentése nem sikerült.', error);
+      this.dialog.set({ ...d, error: error instanceof LibraryWriteTimeoutError
+        ? error.message : 'A forrás mentése nem sikerült. Ellenőrizd a tárhelyet.', saving: false });
+    }
   }
 
   protected saveDocument(data: DocumentData): void {
@@ -324,14 +373,22 @@ export class App {
     }
   }
 
-  protected confirmImageDelete(image: SourceImage): void {
-    this.imageService.remove(image.id);
-    this.closeDialog();
+  protected async confirmImageDelete(image: SourceImage): Promise<void> {
+    try {
+      await this.imageService.remove(image.id);
+      this.closeDialog();
+    } catch (error) {
+      console.error('A forrás törlése nem sikerült.', error);
+      this.dialog.set({ kind: 'message', title: 'Törlési hiba', text: 'A forrás törlése nem sikerült.' });
+    }
   }
 
   protected closeDialog(): void {
     const d = this.dialog();
-    if (d?.kind === 'image' && d.url) URL.revokeObjectURL(d.url);
+    if (d?.kind === 'branch-create' && d.branch) {
+      this.dialog.set({ kind: 'branches' });
+      return;
+    }
     this.dialog.set(d?.kind === 'image' || d?.kind === 'image-delete' || d?.kind === 'document' ? d.returnTo ?? null : null);
   }
 
@@ -340,13 +397,12 @@ export class App {
     try {
       await this.mediaService.ready;
       const ids = new Set(this.service.persons().map((p) => p.id));
-      await this.mediaService.replaceAll(this.mediaService.media()
-        .map((item) => ({ ...item, personIds: item.personIds.filter((id) => ids.has(id)) }))
-        .filter((item) => item.personIds.length));
+      await this.imageService.removeMissingPeople(ids);
+      await this.mediaService.removeMissingPeople(ids);
       this.dialog.set(null);
     } catch (error) {
       console.error('A médiakapcsolatok törlése nem sikerült.', error);
-      this.dialog.set({ kind: 'message', title: 'Törlési hiba', text: 'A személy törlődött, de a médiakapcsolatok tisztítása nem sikerült.' });
+      this.dialog.set({ kind: 'message', title: 'Törlési hiba', text: 'A személy törlődött, de a forrás- vagy médiakapcsolatok tisztítása nem sikerült.' });
     }
   }
 }

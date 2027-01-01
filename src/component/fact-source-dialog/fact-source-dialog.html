@@ -1,0 +1,22 @@
+<div class="kx-backdrop">
+  <div class="kx-dialog share-dialog" role="dialog" aria-modal="true" aria-labelledby="source-link-title">
+    <h2 id="source-link-title">Forrás kapcsolása</h2>
+    <input class="search" type="search" placeholder="Gyorskeresés..." aria-label="Források keresése" [value]="query()" (input)="query.set($any($event.target).value)" (keydown.enter)="$event.preventDefault()" autofocus />
+    <div class="people">
+      @for (source of sources(); track source.id) {
+        <label class="person">
+          <input type="checkbox" [checked]="selected().has(source.id)" (change)="toggle(source.id, $any($event.target).checked)" />
+          <span class="name">{{ source.fileName }} <span class="relationship">({{ typeLabel(source.type) }})</span></span>
+          <span class="years">{{ source.date }}</span>
+        </label>
+      } @empty {
+        <p class="empty">Nincs megjeleníthető forrás.</p>
+      }
+    </div>
+    <p class="note">A kapcsolás a személy szerkesztésének mentésekor lép életbe.</p>
+    <div class="footer">
+      <button class="kx-btn" type="button" (click)="cancelled.emit()">Mégse</button>
+      <button class="kx-btn primary" type="button" (click)="save()">Mentés</button>
+    </div>
+  </div>
+</div>

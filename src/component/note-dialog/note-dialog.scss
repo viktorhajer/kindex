@@ -1,0 +1,51 @@
+.kx-dialog {
+  max-height: 85vh;
+  overflow-y: auto;
+}
+
+h2 {
+  margin: 0 0 16px;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--kx-text-muted);
+  font-size: 13px;
+}
+
+textarea {
+  display: block;
+  width: 100%;
+  padding: 9px 10px;
+  resize: vertical;
+  background: var(--kx-bg);
+  border: 1px solid var(--kx-border);
+  border-radius: 6px;
+  color: var(--kx-text);
+  font: inherit;
+
+  &:focus {
+    outline: none;
+    border-color: var(--kx-primary-hover);
+  }
+}
+
+.error {
+  margin: 6px 0 0;
+  color: var(--kx-danger);
+  font-size: 13px;
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.delete {
+  margin-right: auto;
+}

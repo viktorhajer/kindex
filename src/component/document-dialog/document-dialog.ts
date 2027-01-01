@@ -1,5 +1,6 @@
 import { Component, ElementRef, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import type { Token } from 'marked';
 import { Document, DocumentData } from '../../models/document';
 import { Person, fullName, lifeSpanWithDeceased } from '../../models/person';
 import { PersonService } from '../../services/person.service';
@@ -27,13 +28,16 @@ export class DocumentDialog {
   protected readonly description = signal('');
   protected readonly content = signal('');
   protected readonly preview = signal(false);
-  protected readonly previewInverted = signal(false);
+  protected readonly previewInverted = signal(true);
   protected readonly previewLoading = signal(false);
   protected readonly previewError = signal('');
   protected readonly renderedContent = signal('');
   protected readonly exporting = signal(false);
   protected readonly exportError = signal('');
   protected readonly copyStatus = signal<'' | 'success' | 'error'>('');
+  protected readonly importLoading = signal(false);
+  protected readonly importError = signal('');
+  private contentRevision = 0;
   private readonly previewElement = viewChild<ElementRef<HTMLElement>>('previewContent');
   protected readonly personIds = signal<string[]>([]);
   protected readonly submitted = signal(false);
@@ -63,6 +67,68 @@ export class DocumentDialog {
 
   protected removePerson(id: string): void {
     this.personIds.update((ids) => ids.filter((personId) => personId !== id));
+  }
+
+  protected updateContent(value: string): void {
+    this.contentRevision++;
+    this.content.set(value);
+    this.copyStatus.set('');
+    this.importError.set('');
+  }
+
+  protected async importMarkdown(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file || this.importLoading()) return;
+    if (!/\.md$/i.test(file.name)) {
+      this.importError.set('Csak .md kiterjesztésű Markdown-fájl választható.');
+      return;
+    }
+
+    const revision = this.contentRevision;
+    this.importLoading.set(true);
+    this.importError.set('');
+    try {
+      const content = await file.text();
+      let heading = '';
+      if (!this.name().trim()) {
+        const { marked } = await import('marked');
+        marked.walkTokens(marked.lexer(content), (token) => {
+          if (!heading && token.type === 'heading' && Array.isArray(token.tokens)) {
+            heading = this.plainText(token.tokens).trim();
+          }
+        });
+      }
+      if (this.contentRevision !== revision || this.content()) {
+        this.importError.set('A tartalom időközben megváltozott, ezért a fájlt nem másoltuk be.');
+        return;
+      }
+      this.content.set(content);
+      this.contentRevision++;
+      if (!this.name().trim() && heading) this.name.set(heading);
+      this.preview.set(false);
+      this.copyStatus.set('');
+    } catch (error) {
+      console.error('A Markdown-fájl beolvasása nem sikerült.', error);
+      this.importError.set('A Markdown-fájl beolvasása nem sikerült.');
+    } finally {
+      this.importLoading.set(false);
+    }
+  }
+
+  private plainText(tokens: Token[]): string {
+    const text = tokens.map((token) => {
+      if (token.type === 'html') return '';
+      if (token.type === 'br') return ' ';
+      if ('tokens' in token && Array.isArray(token.tokens) && token.tokens.length) {
+        return this.plainText(token.tokens);
+      }
+      return 'text' in token && typeof token.text === 'string' ? token.text : '';
+    }).join('');
+    const textarea = document.createElement('textarea');
+    textarea.innerHTML = text;
+    return textarea.value;
   }
 
   protected async togglePreview(): Promise<void> {

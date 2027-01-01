@@ -2,7 +2,8 @@ import { Component, computed, inject, input, output, signal } from '@angular/cor
 import { Person, fullName } from '../../models/person';
 import { SourceImage } from '../../models/source-image';
 import { Document } from '../../models/document';
-import { Media } from '../../models/media';
+import { Media, formatMediaSize, mediaTypeLabel } from '../../models/media';
+import { PersonNote, formatNoteDate, newestNoteFirst } from '../../models/person-note';
 import { dateSortKey, formatFullDate, isDefinitelyBefore } from '../../models/date';
 import { DocumentService } from '../../services/document.service';
 import { FactService } from '../../services/fact.service';
@@ -30,7 +31,6 @@ export class PersonSidebar {
   readonly closed = output<void>();
   readonly edit = output<void>();
   readonly favoriteToggled = output<void>();
-  readonly remove = output<void>();
   readonly addChild = output<void>();
   readonly imageUploaded = output<File>();
   readonly imageOpened = output<SourceImage>();
@@ -38,11 +38,15 @@ export class PersonSidebar {
   readonly documentOpened = output<Document>();
   readonly mediaUploaded = output<File>();
   readonly mediaOpened = output<Media>();
+  readonly noteCreated = output<void>();
+  readonly noteOpened = output<PersonNote>();
 
   protected readonly generation = computed(() => this.personService.generations().get(this.person().id));
   protected readonly images = computed(() => this.imageService.forPerson(this.person().id));
   protected readonly documents = computed(() => this.documentService.forPerson(this.person().id));
   protected readonly media = computed(() => this.mediaService.forPerson(this.person().id));
+  protected readonly notes = computed(() => [...(this.person().notes ?? [])].sort(newestNoteFirst));
+  protected readonly formatNoteDate = formatNoteDate;
   protected readonly details = computed(() => {
     const person = this.person();
     const people = this.personService.persons();
@@ -51,18 +55,32 @@ export class PersonSidebar {
       child.fatherId === person.id ? child.motherId : child.fatherId,
     ).filter((id): id is string => !!id && id !== person.id));
     const partners = people.filter((candidate) => partnerIds.has(candidate.id));
+    // A szülővel megosztott házasság is a gyermek házasságaként jelenik meg nála.
+    // A gyermek születése előtti tény a szülők saját házassága, ezért az nem számít ide.
+    const childMarriages = new Map(children.flatMap((child) => this.factService.forPerson(child.id)
+      .filter((fact) => fact.type === 'marriage' &&
+        !(child.birthDate && fact.date && isDefinitelyBefore(fact.date, child.birthDate)) &&
+        (fact.personIds.includes(person.id) ||
+          !(person.deathDate && fact.date && isDefinitelyBefore(person.deathDate, fact.date))))
+      .map((fact) => [fact.id, fact] as const)));
     const entries = [
-      { key: 'birth', name: 'Születés', date: person.birthDate, place: person.birthPlace, deceased: false },
+      ...(person.birthDate?.trim() ? [{
+        key: 'birth', name: 'Születés', date: person.birthDate, place: person.birthPlace, deceased: false,
+      }] : []),
       ...(person.deceased || person.deathDate || person.deathPlace ? [{
         key: 'death', name: 'Elhalálozás', date: person.deathDate, place: person.deathPlace,
         deceased: !!person.deceased && !person.deathDate && !person.deathPlace,
       }] : []),
-      ...this.factService.forPerson(person.id).map((fact) => ({
+      ...this.factService.forPerson(person.id).filter((fact) => !childMarriages.has(fact.id)).map((fact) => ({
         key: `fact:${fact.id}`, name: fact.name, date: fact.date, place: fact.place, deceased: false,
       })),
       ...children.filter((child) => child.birthDate?.trim()).map((child) => ({
         key: `child-birth:${child.id}`, name: 'Gyermek születése', date: child.birthDate,
         place: child.birthPlace, deceased: false,
+      })),
+      ...[...childMarriages.values()].map((fact) => ({
+        key: `child-marriage:${fact.id}`, name: 'Gyermek házassága', date: fact.date,
+        place: fact.place, deceased: false,
       })),
       ...children.filter((child) => child.deathDate?.trim() &&
         (person.deathDate
@@ -102,6 +120,8 @@ export class PersonSidebar {
   );
   protected readonly fullName = fullName;
   protected readonly formatFullDate = formatFullDate;
+  protected readonly formatMediaSize = formatMediaSize;
+  protected readonly mediaTypeLabel = mediaTypeLabel;
   protected onFileChosen(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
