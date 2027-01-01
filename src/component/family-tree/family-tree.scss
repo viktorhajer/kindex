@@ -258,6 +258,72 @@
   }
 }
 
+.fan-segment,
+.fan-center {
+  outline: none;
+
+  &.actionable,
+  &.fan-center {
+    cursor: pointer;
+  }
+
+  .fan-box,
+  circle {
+    fill: color-mix(in srgb, var(--kx-surface), #789bc6 var(--fan-light, 0%));
+    stroke: #637c9f;
+    stroke-width: 1.5;
+  }
+
+  &.empty .fan-box {
+    fill: var(--kx-surface);
+    stroke-dasharray: 6 4;
+  }
+
+  &.selected .fan-box,
+  &.selected circle,
+  &.actionable:hover .fan-box,
+  &:focus-visible .fan-box,
+  &.fan-center:hover circle,
+  &:focus-visible circle {
+    stroke: var(--kx-accent);
+    stroke-width: 3;
+  }
+}
+
+.fan-name,
+.fan-years,
+.fan-plus {
+  pointer-events: none;
+}
+
+.fan-plus {
+  fill: var(--kx-text-muted);
+}
+
+.fan-name {
+  fill: var(--kx-text);
+  font-weight: 600;
+}
+
+.fan-years {
+  fill: var(--kx-text-muted);
+}
+
+.fan-center {
+  circle { fill: var(--kx-surface); }
+  .fan-name { font-size: 16px; }
+  .fan-years { font-size: 14px; }
+}
+
+.fan-segment.selected,
+.fan-center.selected {
+  .fan-box,
+  circle { fill: var(--kx-accent); }
+
+  .fan-name,
+  .fan-years { fill: #000; }
+}
+
 .zoom {
   position: absolute;
   left: 50%;

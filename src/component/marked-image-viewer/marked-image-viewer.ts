@@ -38,6 +38,7 @@ export class MarkedImageViewer {
 
   protected readonly fullName = fullName;
   protected readonly tool = signal<'hand' | 'mark'>('hand');
+  protected readonly hideMarks = signal(false);
   protected readonly view = signal({ x: 0, y: 0, scale: 1 });
   private readonly loadedImage = signal<{ src: string; width: number; height: number } | null>(null);
   private readonly failedUrl = signal<string | null>(null);
@@ -72,6 +73,11 @@ export class MarkedImageViewer {
 
   protected onImageError(image: HTMLImageElement): void {
     if (image.src === this.url()) this.failedUrl.set(image.src);
+  }
+
+  protected setTool(tool: 'hand' | 'mark'): void {
+    this.tool.set(tool);
+    if (tool === 'mark') this.hideMarks.set(false);
   }
 
   protected onWheel(event: WheelEvent): void {

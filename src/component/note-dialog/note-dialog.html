@@ -10,8 +10,8 @@
       @if (note()) {
         <button class="kx-btn danger delete" type="button" (click)="confirmingDelete.set(true)">Törlés</button>
       }
-      <button class="kx-btn" type="button" (click)="closed.emit()">Mégse</button>
       <button class="kx-btn primary" type="submit">Mentés</button>
+      <button class="kx-btn" type="button" (click)="closed.emit()">Bezárás</button>
     </div>
   </form>
 </div>

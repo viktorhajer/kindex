@@ -1,5 +1,5 @@
 import { Component, computed, inject, input, output, signal } from '@angular/core';
-import { Person, fullName } from '../../models/person';
+import { Person, dateYear, fullName } from '../../models/person';
 import { SourceImage } from '../../models/source-image';
 import { Document } from '../../models/document';
 import { Media, formatMediaSize, mediaTypeLabel } from '../../models/media';
@@ -134,5 +134,36 @@ export class PersonSidebar {
     const file = input.files?.[0];
     if (file) this.mediaUploaded.emit(file);
     input.value = '';
+  }
+
+  protected searchFamilySearch(): void {
+    const person = this.person();
+    const marriage = this.factService.forPerson(person.id).find((fact) => fact.type === 'marriage');
+    const dateRange = (value?: string) => {
+      const year = dateYear(value?.trim());
+      return year
+        ? { from: String(Number(year) - 2), to: String(Number(year) + 2) }
+        : { from: '', to: '' };
+    };
+    const birthRange = dateRange(person.birthDate);
+    const deathRange = dateRange(person.deathDate);
+    const marriageRange = dateRange(marriage?.date);
+    const params = new URLSearchParams();
+    params.set('q.givenName', person.firstName.trim());
+    params.set('q.surname', person.lastName.trim());
+    params.set('q.birthLikePlace', person.birthPlace?.trim() ?? '');
+    params.set('q.birthLikeDate.from', birthRange.from);
+    params.set('q.birthLikeDate.to', birthRange.to);
+    params.set('q.deathLikePlace', person.deathPlace?.trim() ?? '');
+    params.set('q.deathLikeDate.from', deathRange.from);
+    params.set('q.deathLikeDate.to', deathRange.to);
+    params.set('q.marriageLikePlace', marriage?.place?.trim() ?? '');
+    params.set('q.marriageLikeDate.from', marriageRange.from);
+    params.set('q.marriageLikeDate.to', marriageRange.to);
+    window.open(
+      `https://www.familysearch.org/hu/search/record/results?${params.toString()}`,
+      '_blank',
+      'noopener,noreferrer',
+    );
   }
 }

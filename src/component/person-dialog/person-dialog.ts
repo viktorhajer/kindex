@@ -17,6 +17,7 @@ export class PersonDialog {
   readonly allowedGenders = input<Gender[]>(['male', 'female']);
   readonly facts = input<Fact[]>([]);
   readonly saveError = input('');
+  readonly saveBeforeClose = input(false);
   readonly saved = output<PersonData>();
   readonly editSaved = output<{ person: PersonData; facts: Fact[]; detachedFacts: Fact[]; deletedFactIds: string[] }>();
   readonly cancelled = output<void>();

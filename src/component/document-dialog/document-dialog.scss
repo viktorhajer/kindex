@@ -207,6 +207,13 @@ textarea {
   .kx-btn {
     padding: 9px 14px;
   }
+
+  .icon-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 9px 11px;
+  }
 }
 
 @media (max-width: 700px) {

@@ -26,6 +26,7 @@
   --kx-avatar-shadow: #c1696b;
   --kx-avatar-hair: #0b4b72;
   --kx-font: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  --kx-sidebar-width: 376px;
 }
 
 *,
@@ -183,11 +184,11 @@ app-start-screen {
 
 @keyframes kx-sidebar-in {
   from { width: 0; opacity: 0; }
-  to { width: 320px; opacity: 1; }
+  to { width: var(--kx-sidebar-width); opacity: 1; }
 }
 
 @keyframes kx-sidebar-out {
-  from { width: 320px; opacity: 1; }
+  from { width: var(--kx-sidebar-width); opacity: 1; }
   to { width: 0; opacity: 0; }
 }
 

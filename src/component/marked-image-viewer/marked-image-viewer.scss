@@ -147,5 +147,10 @@
       color: var(--kx-accent);
       border-color: var(--kx-accent);
     }
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
   }
 }

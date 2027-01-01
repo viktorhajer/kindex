@@ -7,7 +7,7 @@
 
 .sidebar {
   position: relative;
-  width: 320px;
+  width: var(--kx-sidebar-width);
   height: 100%;
   padding: 56px 22px 22px;
   background: var(--kx-surface);
@@ -45,6 +45,8 @@
   display: flex;
   gap: 6px;
   margin-top: 28px;
+
+  > .icon { flex: 0 0 34px; }
 }
 
 .icon {

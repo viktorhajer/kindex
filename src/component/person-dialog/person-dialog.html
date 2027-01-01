@@ -165,8 +165,13 @@
       @if (person()) {
         <button class="kx-btn danger" type="button" (click)="deleted.emit()">Törlés</button>
       }
-      <button class="kx-btn" type="button" (click)="cancelled.emit()">Mégse</button>
+      @if (!saveBeforeClose()) {
+        <button class="kx-btn" type="button" (click)="cancelled.emit()">Mégse</button>
+      }
       <button class="kx-btn primary" type="submit">Mentés</button>
+      @if (saveBeforeClose()) {
+        <button class="kx-btn" type="button" (click)="cancelled.emit()">Bezárás</button>
+      }
     </div>
     @if (linkingFact(); as fact) {
       <app-fact-source-dialog [personId]="person()!.id" [sourceIds]="fact.sourceIds ?? []" (saved)="saveSources($event)" (cancelled)="linkingFact.set(null)" />

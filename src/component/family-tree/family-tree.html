@@ -6,6 +6,75 @@
       </clipPath>
     </defs>
     <g [attr.transform]="transformAttr()">
+      @if (fanView()) {
+        @let fan = fanLayout();
+        <defs>
+          @for (segment of fan.segments; track segment.key) {
+            <clipPath [attr.id]="'fan-clip-' + segment.key"><path [attr.d]="segment.path" /></clipPath>
+            @if (segment.depth <= 3) {
+              <path [attr.id]="'fan-name-' + segment.key" [attr.d]="segment.namePath" />
+              <path [attr.id]="'fan-years-' + segment.key" [attr.d]="segment.yearsPath" />
+            }
+          }
+        </defs>
+        @for (segment of fan.segments; track segment.key) {
+          <g class="fan-segment" [class.empty]="!segment.person" [class.actionable]="segment.person || segment.placeholder"
+             [class.selected]="segment.person && service.selectedId() === segment.person.id"
+             [style.--fan-light]="(segment.depth * 7 > 50 ? 50 : segment.depth * 7) + '%'"
+             [attr.role]="segment.person || segment.placeholder ? 'button' : null"
+             [attr.tabindex]="segment.person || segment.placeholder ? 0 : null"
+             [attr.aria-label]="segment.person ? fullName(segment.person) : segment.placeholder ? 'Szülő hozzáadása' : null"
+             (click)="activateFanSegment($event, segment)"
+             (keydown.enter)="activateFanSegment($event, segment)"
+             (keydown.space)="activateFanSegment($event, segment); $event.preventDefault()">
+            <path class="fan-box" [attr.d]="segment.path" />
+            @if (segment.person; as person) {
+              @let visibleName = shortFanName(person, segment.fontSize, segment.labelWidth);
+              <title>{{ fullName(person) }} · {{ lifeSpanWithDeceased(person) }}</title>
+              <g [attr.clip-path]="'url(#fan-clip-' + segment.key + ')'" [style.font-size.px]="segment.fontSize">
+                @if (segment.depth <= 3) {
+                  <text class="fan-name" text-anchor="middle">
+                    <textPath [attr.href]="'#fan-name-' + segment.key" startOffset="50%">{{ visibleName }}</textPath>
+                  </text>
+                  @if (lifeSpanWithDeceased(person)) {
+                    <text class="fan-years" text-anchor="middle" [attr.textLength]="fanLabelWidth(person, true, segment.fontSize, segment.labelWidth)" lengthAdjust="spacingAndGlyphs">
+                      <textPath [attr.href]="'#fan-years-' + segment.key" startOffset="50%">{{ lifeSpanWithDeceased(person) }}</textPath>
+                    </text>
+                  }
+                } @else {
+                  <g [attr.transform]="segment.labelTransform">
+                    <text class="fan-name" text-anchor="middle" [attr.y]="-segment.fontSize * 0.15">{{ visibleName }}</text>
+                    @if (lifeSpanWithDeceased(person)) {
+                      <text class="fan-years" text-anchor="middle" [attr.y]="segment.fontSize * 1.05"
+                        [attr.textLength]="fanLabelWidth(person, true, segment.fontSize, segment.labelWidth)" lengthAdjust="spacingAndGlyphs">{{ lifeSpanWithDeceased(person) }}</text>
+                    }
+                  </g>
+                }
+              </g>
+            } @else {
+              @if (segment.placeholder) {
+                <title>Szülő hozzáadása</title>
+              }
+              <text class="fan-plus" text-anchor="middle" dominant-baseline="central"
+                [attr.x]="segment.x" [attr.y]="segment.y" [style.font-size.px]="segment.fontSize * 1.6"
+                [attr.clip-path]="'url(#fan-clip-' + segment.key + ')'">+</text>
+            }
+          </g>
+        }
+        @if (fan.root; as person) {
+          <g class="fan-center" [class.selected]="service.selectedId() === person.id"
+             role="button" tabindex="0" [attr.aria-label]="fullName(person)"
+             (click)="service.select(service.selectedId() === person.id ? null : person.id)"
+             (keydown.enter)="service.select(service.selectedId() === person.id ? null : person.id)"
+             (keydown.space)="service.select(service.selectedId() === person.id ? null : person.id); $event.preventDefault()">
+            <title>{{ fullName(person) }}</title>
+            <circle r="115" />
+            <text class="fan-name" text-anchor="middle" y="-4">{{ shortFanName(person, 16, 200) }}</text>
+            <text class="fan-years" text-anchor="middle" y="18"
+              [attr.textLength]="fanLabelWidth(person, true, 14, 200)" lengthAdjust="spacingAndGlyphs">{{ lifeSpanWithDeceased(person) }}</text>
+          </g>
+        }
+      } @else {
       @for (link of layout().links; track link.key) {
         <path class="link" [class.has-sources]="link.sourceCount" [attr.d]="link.path" animate.enter="kx-fade-in" />
       }
@@ -90,6 +159,7 @@
           }
         </g>
       }
+      }
     </g>
   </svg>
 
@@ -157,6 +227,13 @@
         <rect x="2" y="16" width="6" height="5" rx="1" />
         <rect x="16" y="16" width="6" height="5" rx="1" />
         <path d="M12 8v4M5 16v-4h14v4" />
+      </svg>
+    </button>
+    <button class="fit" type="button" title="Legyező nézet" aria-label="Legyező nézet"
+      [class.active]="fanView()" [attr.aria-pressed]="fanView()" (click)="toggleFan()">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 19a10 10 0 1 1 18 0l-5-3a5 5 0 0 0-8 0Z" />
+        <path d="M12 4.7V14M4.6 9.5l4.3 5.3M19.4 9.5l-4.3 5.3" />
       </svg>
     </button>
   </div>

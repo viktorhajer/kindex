@@ -135,6 +135,7 @@
 @if (parentDialog(); as d) {
   <app-person-dialog animate.enter="kx-fade-in" animate.leave="kx-fade-out"
     title="Szülő hozzáadása"
+    [saveBeforeClose]="true"
     [allowedGenders]="d.allowed"
     (saved)="save($event)"
     (cancelled)="dialog.set(null)"
@@ -150,6 +151,7 @@
 @if (editDialog(); as d) {
   <app-person-dialog animate.enter="kx-fade-in" animate.leave="kx-fade-out"
     title="Személy szerkesztése"
+    [saveBeforeClose]="true"
     [person]="d.person"
     [facts]="factService.forPerson(d.person.id)"
     [saveError]="factSaveError()"

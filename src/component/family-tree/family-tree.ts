@@ -8,6 +8,7 @@ import { Gender, Person, TreeNode, fullName, lifeSpanWithDeceased } from '../../
 import { formatNoteDate, newestNoteFirst } from '../../models/person-note';
 import { ImageService } from '../../services/image.service';
 import { PersonService } from '../../services/person.service';
+import { FanSegment, buildFanLayout, fanTextWidth } from './fan-layout';
 
 export const CARD_WIDTH = 220;
 export const CARD_HEIGHT = 64;
@@ -51,6 +52,10 @@ export class FamilyTree {
   protected readonly maxZoom = MAX_ZOOM;
   protected readonly fullName = fullName;
   protected readonly lifeSpanWithDeceased = lifeSpanWithDeceased;
+  protected readonly fanView = signal(false);
+  protected readonly fanLayout = computed(() =>
+    buildFanLayout(this.service.persons(), this.service.rootId(), this.service.branch()),
+  );
 
   private readonly measureCtx = document.createElement('canvas').getContext('2d');
 
@@ -72,6 +77,29 @@ export class FamilyTree {
   protected readonly svgRef = viewChild.required<ElementRef<SVGSVGElement>>('svg');
   private readonly zoomControls = viewChild.required<ElementRef<HTMLElement>>('zoomControls');
   private zoomBehavior?: ZoomBehavior<SVGSVGElement, unknown>;
+  private normalTransform: ZoomTransform | null = null;
+
+  protected fanLabelWidth(person: Person, years: boolean, fontSize: number, maxWidth: number): number {
+    return Math.max(1, Math.min(maxWidth, fanTextWidth(person, years, fontSize, this.measureCtx)));
+  }
+
+  protected shortFanName(person: Person, fontSize: number, maxWidth: number): string {
+    const name = fullName(person);
+    const ctx = this.measureCtx;
+    if (ctx) ctx.font = `600 ${fontSize}px system-ui, sans-serif`;
+    const width = (text: string) => ctx ? ctx.measureText(text).width : Array.from(text).length * fontSize * 0.6;
+    if (width(name) <= maxWidth) return name;
+
+    const characters = Array.from(name);
+    let low = 0;
+    let high = characters.length;
+    while (low < high) {
+      const middle = Math.ceil((low + high) / 2);
+      if (width(characters.slice(0, middle).join('').trimEnd() + '…') <= maxWidth) low = middle;
+      else high = middle - 1;
+    }
+    return characters.slice(0, low).join('').trimEnd() + '…';
+  }
 
   protected readonly layout = computed(() => {
     const data = this.service.treeData();
@@ -187,19 +215,52 @@ export class FamilyTree {
       const branch = this.service.branch();
       if (branch === previousBranch) return;
       previousBranch = branch;
+      if (this.fanView()) this.normalTransform = null;
       // Megvárjuk, hogy az esetleg bezáródó oldalsáv után a végleges méretre igazítsunk
       setTimeout(() => this.fitDiagram(), 320);
     });
   }
 
   private centerOn(id: string, scale = this.transform().k): void {
-    const node = this.layout().nodes.find((n) => n.data.person?.id === id);
     const svg = this.svgRef().nativeElement;
-    if (!node || !this.zoomBehavior) return;
+    if (!this.zoomBehavior) return;
+    let x: number;
+    let y: number;
+    if (this.fanView()) {
+      const fan = this.fanLayout();
+      const segment = fan.segments.find((item) => item.person?.id === id);
+      if (!segment && fan.root?.id !== id) return;
+      x = segment?.x ?? 0;
+      y = segment?.y ?? 0;
+    } else {
+      const node = this.layout().nodes.find((item) => item.data.person?.id === id);
+      if (!node) return;
+      x = node.y + CARD_WIDTH / 2;
+      y = node.x;
+    }
     const target = zoomIdentity
-      .translate(svg.clientWidth / 2 - (node.y + CARD_WIDTH / 2) * scale, svg.clientHeight / 2 - node.x * scale)
+      .translate(svg.clientWidth / 2 - x * scale, svg.clientHeight / 2 - y * scale)
       .scale(scale);
     select(svg).transition().duration(500).call(this.zoomBehavior.transform, target);
+  }
+
+  protected toggleFan(): void {
+    const svg = this.svgRef().nativeElement;
+    if (!this.zoomBehavior) return;
+    this.notesPersonId.set(null);
+    if (!this.fanView()) {
+      this.normalTransform = this.transform();
+      this.fanView.set(true);
+      this.fitDiagram();
+    } else {
+      this.fanView.set(false);
+      if (this.normalTransform) {
+        select(svg).transition().duration(500).call(this.zoomBehavior.transform, this.normalTransform);
+      } else {
+        this.fitDiagram();
+      }
+      this.normalTransform = null;
+    }
   }
 
   protected focusSelected(): void {
@@ -217,26 +278,36 @@ export class FamilyTree {
 
   protected fitDiagram(): void {
     const svg = this.svgRef().nativeElement;
-    const { nodes, links } = this.layout();
-    if (!nodes.length || !this.zoomBehavior || !svg.clientWidth || !svg.clientHeight) return;
+    if (!this.zoomBehavior || !svg.clientWidth || !svg.clientHeight) return;
 
     let left = Infinity;
     let right = -Infinity;
     let top = Infinity;
     let bottom = -Infinity;
-    for (const node of nodes) {
-      left = Math.min(left, node.y);
-      right = Math.max(right, node.y + CARD_WIDTH);
-      top = Math.min(top, node.x - CARD_HEIGHT / 2 - (node.data.person?.notes?.length ? 11 : 0));
-      const extraHeight = node.data.person && this.imageService.countsByPerson().has(node.data.person.id) ? 8 : 0;
-      bottom = Math.max(bottom, node.x + CARD_HEIGHT / 2 + extraHeight);
-    }
-    for (const link of links) {
-      if (!link.persons) continue;
-      left = Math.min(left, link.midpointX - link.countRadius);
-      right = Math.max(right, link.midpointX + link.countRadius);
-      top = Math.min(top, link.midpointY - link.countRadius);
-      bottom = Math.max(bottom, link.midpointY + link.countRadius);
+    if (this.fanView()) {
+      const fan = this.fanLayout();
+      if (!fan.root) return;
+      left = -fan.radius;
+      right = fan.radius;
+      top = -fan.radius;
+      bottom = Math.max(115, fan.radius * 0.5);
+    } else {
+      const { nodes, links } = this.layout();
+      if (!nodes.length) return;
+      for (const node of nodes) {
+        left = Math.min(left, node.y);
+        right = Math.max(right, node.y + CARD_WIDTH);
+        top = Math.min(top, node.x - CARD_HEIGHT / 2 - (node.data.person?.notes?.length ? 11 : 0));
+        const extraHeight = node.data.person && this.imageService.countsByPerson().has(node.data.person.id) ? 8 : 0;
+        bottom = Math.max(bottom, node.x + CARD_HEIGHT / 2 + extraHeight);
+      }
+      for (const link of links) {
+        if (!link.persons) continue;
+        left = Math.min(left, link.midpointX - link.countRadius);
+        right = Math.max(right, link.midpointX + link.countRadius);
+        top = Math.min(top, link.midpointY - link.countRadius);
+        bottom = Math.max(bottom, link.midpointY + link.countRadius);
+      }
     }
 
     const svgRect = svg.getBoundingClientRect();
@@ -258,6 +329,14 @@ export class FamilyTree {
   protected toggle(event: Event, id: string): void {
     event.stopPropagation();
     this.service.toggle(id);
+  }
+
+  protected activateFanSegment(event: Event, segment: FanSegment): void {
+    if (segment.person) {
+      this.service.select(this.service.selectedId() === segment.person.id ? null : segment.person.id);
+    } else if (segment.placeholder) {
+      this.add(event, segment.placeholder.childId, segment.placeholder.gender);
+    }
   }
 
   protected add(event: Event, childId: string, gender: Gender): void {
