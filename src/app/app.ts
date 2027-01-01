@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { ConfirmDialog } from '../component/confirm-dialog/confirm-dialog';
 import { AllSourcesDialog } from '../component/all-sources-dialog/all-sources-dialog';
+import { AllMediaDialog } from '../component/all-media-dialog/all-media-dialog';
 import { AllDocumentsDialog } from '../component/all-documents-dialog/all-documents-dialog';
 import { FamilyTree } from '../component/family-tree/family-tree';
 import { FavoritesDialog } from '../component/favorites-dialog/favorites-dialog';
@@ -35,6 +36,7 @@ import { MediaService, LibraryWriteTimeoutError } from '../services/media.servic
 type SourcesState = { kind: 'sources'; persons: [Person, Person] };
 type AllSourcesState = { kind: 'all-sources'; query: string; type: string };
 type AllDocumentsState = { kind: 'all-documents'; query: string };
+type AllMediaState = { kind: 'all-media'; query: string; type: string };
 type SourceListState = SourcesState | AllSourcesState;
 
 type DialogState =
@@ -52,15 +54,16 @@ type DialogState =
   | SourcesState
   | AllSourcesState
   | AllDocumentsState
+  | AllMediaState
   | { kind: 'image'; personId: string; image: SourceImage | null; file: File | null; fileName: string; error: string; saving: boolean; returnTo?: SourceListState }
   | { kind: 'image-delete'; image: SourceImage; returnTo?: SourceListState }
-  | { kind: 'media'; personId: string; media: Media | null; file: File | null; error: string; saving: boolean }
+  | { kind: 'media'; personId: string; media: Media | null; file: File | null; error: string; saving: boolean; returnTo?: AllMediaState }
   | { kind: 'clear' }
   | { kind: 'message'; text: string; title?: string };
 
 @Component({
   selector: 'app-root',
-  imports: [StartScreen, FamilyTree, FavoritesDialog, AllSourcesDialog, AllDocumentsDialog, PersonSidebar, PersonDialog, ConfirmDialog, ImageDialog, MediaDialog, DocumentDialog, SearchBar, Logo, SourcesDialog, BranchCreateDialog, BranchListDialog, NoteDialog, NotesDialog, StatisticsDialog],
+  imports: [StartScreen, FamilyTree, FavoritesDialog, AllSourcesDialog, AllDocumentsDialog, PersonSidebar, PersonDialog, ConfirmDialog, ImageDialog, MediaDialog, DocumentDialog, SearchBar, Logo, SourcesDialog, BranchCreateDialog, BranchListDialog, NoteDialog, NotesDialog, StatisticsDialog, AllMediaDialog],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
@@ -106,6 +109,10 @@ export class App {
     const d = this.dialog();
     return d?.kind === 'all-documents' ? d : null;
   });
+  protected readonly allMediaDialog = computed(() => {
+    const d = this.dialog();
+    return d?.kind === 'all-media' ? d : null;
+  });
   protected readonly messageDialog = computed(() => {
     const d = this.dialog();
     return d?.kind === 'message' ? d : null;
@@ -149,6 +156,20 @@ export class App {
 
   protected updateDocumentQuery(query: string): void {
     this.dialog.update((state) => state?.kind === 'all-documents' ? { ...state, query } : state);
+  }
+
+  protected updateMediaFilters(update: Partial<Pick<AllMediaState, 'query' | 'type'>>): void {
+    this.dialog.update((state) => state?.kind === 'all-media' ? { ...state, ...update } : state);
+  }
+
+  protected openListedMedia(media: Media, returnTo: AllMediaState): void {
+    const personId = media.personIds.find((id) => this.service.get(id));
+    if (!personId) {
+      console.error('A médiához nem tartozik érvényes személy.', media.id);
+      this.dialog.set({ kind: 'message', title: 'Média megnyitása', text: 'A médiához nem tartozik érvényes személy.' });
+      return;
+    }
+    this.dialog.set({ kind: 'media', personId, media, file: null, error: '', saving: false, returnTo });
   }
 
   protected openListedDocument(document: Document, returnTo: AllDocumentsState): void {
@@ -389,7 +410,7 @@ export class App {
       this.dialog.set({ kind: 'branches' });
       return;
     }
-    this.dialog.set(d?.kind === 'image' || d?.kind === 'image-delete' || d?.kind === 'document' ? d.returnTo ?? null : null);
+    this.dialog.set(d?.kind === 'image' || d?.kind === 'image-delete' || d?.kind === 'document' || d?.kind === 'media' ? d.returnTo ?? null : null);
   }
 
   protected async confirmDelete(person: Person): Promise<void> {

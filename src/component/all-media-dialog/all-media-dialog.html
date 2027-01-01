@@ -1,0 +1,59 @@
+<div class="kx-backdrop">
+  <div class="kx-dialog all-sources-dialog" role="dialog" aria-modal="true" aria-labelledby="all-media-title">
+    <h2 id="all-media-title">Médiák</h2>
+    <div class="filters">
+      <div class="search">
+        <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <path d="M21 21l-4.3-4.3" />
+        </svg>
+        <input type="search" placeholder="Keresés..." aria-label="Keresés a médiák neveiben" [value]="query()" (input)="queryChanged.emit($any($event.target).value)" />
+      </div>
+      <select aria-label="Szűrés médiatípus szerint" (change)="typeChanged.emit($any($event.target).value)">
+        <option value="" [selected]="!type()">Minden típus</option>
+        @for (option of types; track option.value) {
+          <option [value]="option.value" [selected]="type() === option.value">{{ option.label }}</option>
+        }
+      </select>
+    </div>
+    <div class="list">
+      @for (item of filteredMedia(); track item.id) {
+        <div class="image-item">
+          <button type="button" class="open" (click)="mediaOpened.emit(item)">
+            <svg class="type-icon" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              @switch (item.type) {
+                @case ('image') {
+                  <rect x="3" y="4" width="18" height="16" rx="2" />
+                  <circle cx="8" cy="9" r="1.5" />
+                  <path d="M3 17l5-5 4 4 3-3 6 6" />
+                }
+                @case ('audio') {
+                  <path d="M9 18V5l11-2v13" />
+                  <ellipse cx="6" cy="18" rx="3" ry="2" />
+                  <ellipse cx="17" cy="16" rx="3" ry="2" />
+                }
+                @case ('video') {
+                  <rect x="3" y="4" width="18" height="16" rx="2" />
+                  <path d="m10 8 6 4-6 4Z" />
+                }
+              }
+            </svg>
+            <span class="text">
+              <span class="file">{{ item.name }}</span>
+              <span class="type">{{ mediaTypeLabel(item.type) }} · {{ formatMediaSize(item.size) }}</span>
+              @if (item.description) {
+                <span class="details">{{ item.description }}</span>
+              }
+              <span class="people">Kapcsolódó személyek: {{ linkedPeople(item) || '–' }}</span>
+            </span>
+          </button>
+        </div>
+      } @empty {
+        <p class="empty">{{ mediaService.media().length ? 'Nincs találat.' : 'Nincs csatolt média.' }}</p>
+      }
+    </div>
+    <div class="footer">
+      <button class="kx-btn" type="button" (click)="closed.emit()">Bezárás</button>
+    </div>
+  </div>
+</div>
